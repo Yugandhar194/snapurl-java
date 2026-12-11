@@ -130,7 +130,7 @@
   }
   $("#createRoom").onclick=async()=>{
     const button=$("#createRoom"),feedback=$("#createRoomFeedback");
-    const n=clean($("#createName").value),custom=clean($("#customRoomCode").value).toLowerCase();
+    const n=clean($("#createName").value),custom=clean($("#customRoomCode").value);
     feedback.textContent="";
     if(!n){feedback.textContent="Enter a display name first.";$("#createName").focus();return}
     if(custom&&!/^[a-z0-9_-]{3,40}$/.test(custom)){feedback.textContent="Use 3–40 letters, numbers, hyphens or underscores for a custom room code.";$("#customRoomCode").focus();return}
