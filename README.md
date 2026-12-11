@@ -72,7 +72,9 @@ Tool availability and supported input/output formats may vary by utility. Check 
 - Light and dark themes.
 - Searchable tools directory.
 - Clear validation and user feedback.
-- Local-first file processing wherever supported.\n- Public image hosting with share pages, ZIP batches, browser-based crop and annotation tools, owner deletion and recipient reporting.\n- Base64 text encoding/decoding and image-to-Base64 conversion with preview.
+- Local-first file processing wherever supported.
+- Public image hosting with share pages, ZIP batches, browser-based crop and annotation tools, owner deletion and recipient reporting.
+- Base64 text encoding/decoding and image-to-Base64 conversion with preview.
 
 ## 🛠️ Technology Stack
 
