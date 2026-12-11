@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
+import { get } from "@vercel/blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,27 @@ export async function GET(request) {
   const room = (url.searchParams.get("room") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
   const clientId = (url.searchParams.get("clientId") || "guest").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 32);
   if (!room) return NextResponse.json({ error: "A room ID is required." }, { status: 400 });
+  const proof = url.searchParams.get("proof") || "";
+  try {
+    const roomBlob = await get("snaptalk-rooms/" + room + ".json", { access: "private", useCache: false });
+    if (roomBlob?.statusCode === 200) {
+      const roomRecord = JSON.parse(await new Response(roomBlob.stream).text());
+      if (roomRecord.passcodeHash) {
+        const [proofRoom, expiryText, signature] = proof.split(".");
+        const expiry = Number(expiryText);
+        const expected = createHmac("sha256", key).update(room + ":" + expiry).digest("hex");
+        const a = Buffer.from(signature || "");
+        const b = Buffer.from(expected);
+        if (proofRoom !== room || !Number.isFinite(expiry) || expiry < Date.now() || expiry > Date.now() + 3600000 || a.length !== b.length || !timingSafeEqual(a, b)) {
+          return NextResponse.json({ error: "This room requires a valid passcode before joining." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+        }
+      }
+    }
+  } catch (error) {
+    console.error("SnapTalk room access check failed", error);
+    return NextResponse.json({ error: "Could not verify room access." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
 
   try {
     const capability = JSON.stringify({ ["snapurl-room:" + room]: ["publish", "subscribe", "presence"] });
