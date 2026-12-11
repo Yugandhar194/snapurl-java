@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function GET(request) {
         Authorization: "Basic " + Buffer.from(key).toString("base64"),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ keyName: key.split(":")[0], clientId, capability, ttl: 3600000 }),
+      body: JSON.stringify({ keyName: key.split(":")[0], clientId, capability, ttl: 3600000, timestamp: Date.now(), nonce: randomBytes(16).toString("hex") }),
       cache: "no-store",
     });
     const responseText = await response.text();
