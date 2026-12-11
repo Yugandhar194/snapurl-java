@@ -5,7 +5,7 @@
 /* SnapTalk participant identity and message tones */
 .live-msg{max-width:92%;padding:0;margin:0 0 16px}
 .live-msg strong,.live-msg p{display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere}
-.live-msg strong{font-size:12px;font-weight:850;letter-spacing:.01em}
+.live-msg strong{font-size:12px;font-weight:850;letter-spacing:.01em}.live-msg .live-time{color:var(--text-faint);font-weight:500}
 .live-msg p{margin:4px 0 0;line-height:1.55}
 .live-msg.tone-pink strong,.live-msg.tone-pink p{color:#f472b6}
 .live-msg.tone-yellow strong,.live-msg.tone-yellow p{color:#eab308}
@@ -55,10 +55,10 @@
     const box=$("#messages");if(box.querySelector(".live-empty"))box.innerHTML="";
     const item=document.createElement("div");
     item.className="live-msg tone-"+toneFor(message.clientId||message.name||"guest");
-    const who=document.createElement("strong");
-    who.textContent=(message.name||"Guest")+" · "+new Date(message.time||Date.now()).toLocaleTimeString();
+    const who=document.createElement("strong");who.textContent=message.name||"Guest";
+    const time=document.createElement("span");time.className="live-time";time.textContent=" · "+new Date(message.time||Date.now()).toLocaleTimeString();
     const body=document.createElement("p");body.textContent=message.text||"";
-    item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight;
+    who.append(time);item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight;
   }
   async function connect(){
     if(!window.Ably){err("The real-time client could not load. Check your connection and refresh.");return}
