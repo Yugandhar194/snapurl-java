@@ -28,10 +28,16 @@ export async function GET(request) {
       body: JSON.stringify({ keyName: key.split(":")[0], clientId, capability, ttl: 3600000 }),
       cache: "no-store",
     });
-    const payload = await response.json();
+    const responseText = await response.text();
+    let payload;
+    try { payload = JSON.parse(responseText); }
+    catch { payload = { message: responseText.slice(0, 500) }; }
     if (!response.ok) {
-      console.error("Ably token request failed", response.status, payload?.errorMessage);
-      return NextResponse.json({ error: "The live-room service could not authorize this connection." }, { status: 502 });
+      console.error("Ably token request failed", response.status, JSON.stringify(payload));
+      return NextResponse.json(
+        { error: "The live-room service could not authorize this connection.", upstreamStatus: response.status },
+        { status: 502, headers: { "Cache-Control": "no-store" } }
+      );
     }
     return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
