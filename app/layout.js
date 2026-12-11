@@ -9,7 +9,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="stylesheet" href="/theme.css" />
-        <link rel="stylesheet" href="/tool-pages.css" />
+        <link rel="stylesheet" href="/tool-pages.css" />\n        <link rel="stylesheet" href="/extra-tools.css" />\n        <link rel="stylesheet" href="/image-host.css" />
       </head>
       <body suppressHydrationWarning>{children}</body>
     </html>
