@@ -12,7 +12,21 @@ async function readMetadata(id) {
   return JSON.parse(await new Response(result.stream).text());
 }
 
-export async function GET(_request, { params }) {\n  const { id } = await params;\n  if (!validId.test(id)) return Response.json({ error: "Invalid share." }, { status: 404, headers: noStore });\n  try {\n    const metadata = await readMetadata(id);\n    if (!metadata) return Response.json({ error: "Share not found." }, { status: 404, headers: noStore });\n    if (metadata.expiresAt && metadata.expiresAt <= Date.now()) { await del(metadata.url); await del(`image-host-meta/${id}.json`, { access: "private" }); return Response.json({ error: "This share has expired." }, { status: 410, headers: noStore }); }\n    return Response.json({ id: metadata.id, url: metadata.url, filename: metadata.filename, contentType: metadata.contentType, size: metadata.size, kind: metadata.kind }, { headers: noStore });\n  } catch (error) {\n    console.error("Image share lookup failed", error);\n    return Response.json({ error: "Could not load this share." }, { status: 503, headers: noStore });\n  }\n}\n\nexport async function DELETE(request, { params }) {
+export async function GET(_request, { params }) {
+  const { id } = await params;
+  if (!validId.test(id)) return Response.json({ error: "Invalid share." }, { status: 404, headers: noStore });
+  try {
+    const metadata = await readMetadata(id);
+    if (!metadata) return Response.json({ error: "Share not found." }, { status: 404, headers: noStore });
+    if (metadata.expiresAt && metadata.expiresAt <= Date.now()) { await del(metadata.url); await del(`image-host-meta/${id}.json`, { access: "private" }); return Response.json({ error: "This share has expired." }, { status: 410, headers: noStore }); }
+    return Response.json({ id: metadata.id, url: metadata.url, filename: metadata.filename, contentType: metadata.contentType, size: metadata.size, kind: metadata.kind }, { headers: noStore });
+  } catch (error) {
+    console.error("Image share lookup failed", error);
+    return Response.json({ error: "Could not load this share." }, { status: 503, headers: noStore });
+  }
+}
+
+export async function DELETE(request, { params }) {
   const { id } = await params;
   if (!validId.test(id)) return Response.json({ error: "Invalid share." }, { status: 404, headers: noStore });
   try {
