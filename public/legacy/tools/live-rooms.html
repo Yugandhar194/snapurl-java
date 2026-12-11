@@ -61,7 +61,7 @@
     who.append(time);item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight;
   }
   async function connect(){
-    if(!window.Ably){err("The real-time client could not load. Check your connection and refresh.");return}
+    if(!window.AblyPubSub||typeof window.AblyPubSub.createClient!=="function"){err("The Ably Pub/Sub v3 client could not load. Check your connection, allow cdn.ably.com, and refresh.");$("#connectionStatus").textContent="Client SDK unavailable";return}
     try{
       $("#connectionStatus").textContent="Authenticating…";
       client=AblyPubSub.createClient({
