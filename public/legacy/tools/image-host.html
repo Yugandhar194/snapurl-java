@@ -18,8 +18,8 @@
     <p class="muted ih-hint">Tip: drag on the image to draw or define a crop. Text is placed at the click position.</p>
   </section>
 </div>
-<div class="ih-footer"><label class="ih-expiry">Link lifetime <select id="ihExpiry"><option value="0">Never expires*</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label><button class="gradient-action" id="ihUpload" type="button" disabled>Upload & generate link</button></div>
-<p class="muted">*Public links remain available until the owner deletes them. Expiry options are shown for planning; automatic expiry requires scheduled cleanup, which is not configured in this deployment.</p>
+<div class="ih-footer"><label class="ih-expiry">Link lifetime <select id="ihExpiry"><option value="0">Never expires</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label><button class="gradient-action" id="ihUpload" type="button" disabled>Upload & generate link</button></div>
+<p class="muted">The share link stops serving the file when its selected lifetime expires. The owner can also delete it earlier.</p>
 <div id="ihResult" class="ih-result" hidden></div>
 </main><footer><span>SnapURL v1.0 © <span id="currentYear"></span></span></footer></div>
 <div class="ih-modal" id="ihModal" hidden><div class="ih-modal-card" role="dialog" aria-modal="true" aria-labelledby="ihModalTitle"><h2 id="ihModalTitle">Uploading your images</h2><p id="ihModalText">Preparing files…</p><div class="ih-progress"><span id="ihProgress"></span></div><small id="ihProgressLabel">0%</small></div></div>
