@@ -12,7 +12,7 @@ export async function POST(request){
   if(!valid.test(String(room||"")))return Response.json({error:"Invalid room ID."},{status:400,headers});
   const blob=await get("snaptalk-rooms/"+room+".json",{access:"private",useCache:false});
   if(!blob||blob.statusCode!==200)return Response.json({ok:true,requiresPasscode:false,proof:null},{headers});
-  const record=await blob.json();
+  const record=JSON.parse(await new Response(blob.stream).text());
   if(!record.passcodeHash)return Response.json({ok:true,requiresPasscode:false,proof:null},{headers});
   if(typeof passcode!=="string"||!passcode)return Response.json({error:"This room requires a passcode.",requiresPasscode:true},{status:401,headers});
   const actual=hashPass(passcode),expected=Buffer.from(record.passcodeHash,"hex");
