@@ -3,3 +3,7 @@
 /* Keep these shortcuts only in Advanced File & QR Tools, not Useful tools. */
 #tools > .tool-grid > .tool-card[data-tool-page="/tools/live-rooms"],
 #tools > .tool-grid > .tool-card[data-tool-page="/tools/pdf-scale"]{display:none!important}
+
+/* SnapTalk room-creation feedback */
+.create-room-feedback{min-height:0;margin:8px 0 0;color:#ff8585;font-size:13px;line-height:1.45}
+#createRoom:disabled{opacity:.72;cursor:wait}
