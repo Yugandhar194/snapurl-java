@@ -40,7 +40,11 @@ export async function GET(request) {
         { status: 502, headers: { "Cache-Control": "no-store" } }
       );
     }
-    return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
+    if (!payload?.token) {
+      console.error("Ably token response did not contain a token", JSON.stringify(payload));
+      return NextResponse.json({ error: "The live-room service returned an invalid token response." }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
+    return new Response(payload.token, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Ably token request failed", error);
     return NextResponse.json({ error: "The live-room service is temporarily unavailable." }, { status: 503 });
