@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Edit, host and share images with SnapURL."><title>Image Host & Editor — SnapURL</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/image-host.css"></head>
+<body><div class="advanced-shell">
+<nav class="advanced-nav"><a class="brand" href="/"><span class="brand-mark"><img src="/favicon.svg" alt=""></span><span>SnapURL</span></a><a class="back-link" href="/">← Back to SnapURL</a></nav>
+<section class="tool-hero"><div class="tool-hero-icon">🖼️</div><h1>Image Host & Editor</h1><p>Drop images, annotate or crop them, then create shareable public links that work across devices and browsers.</p></section>
+<main class="advanced-workspace ih-workspace">
+<div class="dropzone" id="ihDrop"><strong>Drop images here</strong><span class="muted">or browse PNG, JPG, JPEG, WEBP and GIF · up to 12 MB each</span><input id="ihFiles" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden><button class="gradient-action" id="ihBrowse" type="button">Choose image(s)</button></div>
+<div class="ih-filebar"><span id="ihCount">No images selected</span><button class="small-btn" id="ihClear" type="button">Clear selection</button></div>
+<div class="ih-editor" id="ihEditor" hidden>
+  <aside class="ih-sidebar"><h3>Selected images</h3><div id="ihThumbs"></div></aside>
+  <section class="ih-main">
+    <div class="ih-toolbar" role="toolbar" aria-label="Image editor tools">
+      <button type="button" data-tool="crop" class="active">Crop</button><button type="button" data-tool="draw">Draw</button><button type="button" data-tool="text">Text</button><button type="button" data-tool="arrow">Arrow</button><button type="button" data-tool="rect">Rectangle</button><button type="button" data-tool="ellipse">Ellipse</button><button type="button" data-tool="line">Line</button><button type="button" data-tool="select">Select</button>
+    </div>
+    <div class="ih-options"><label>Color <input id="ihColor" type="color" value="#ff3b30"></label><label>Size <input id="ihSize" type="range" min="1" max="18" value="4"></label><label class="ih-text-option" hidden>Text <input id="ihText" maxlength="100" placeholder="Add a label"></label><button class="small-btn" id="ihUndo" type="button">Undo</button><button class="small-btn" id="ihReset" type="button">Reset image</button><button class="small-btn" id="ihApplyCrop" type="button">Apply crop</button>
+    </div>
+    <div class="ih-canvas-wrap"><canvas id="ihCanvas"></canvas><div class="ih-empty" id="ihEmpty">Choose an image to start editing.</div></div>
+    <p class="muted ih-hint">Tip: drag on the image to draw or define a crop. Text is placed at the click position.</p>
+  </section>
+</div>
+<div class="ih-footer"><label class="ih-expiry">Link lifetime <select id="ihExpiry"><option value="0">Never expires*</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label><button class="gradient-action" id="ihUpload" type="button" disabled>Upload & generate link</button></div>
+<p class="muted">*Public links remain available until the owner deletes them. Expiry options are shown for planning; automatic expiry requires scheduled cleanup, which is not configured in this deployment.</p>
+<div id="ihResult" class="ih-result" hidden></div>
+</main><footer><span>SnapURL v1.0 © <span id="currentYear"></span></span></footer></div>
+<div class="ih-modal" id="ihModal" hidden><div class="ih-modal-card" role="dialog" aria-modal="true" aria-labelledby="ihModalTitle"><h2 id="ihModalTitle">Uploading your images</h2><p id="ihModalText">Preparing files…</p><div class="ih-progress"><span id="ihProgress"></span></div><small id="ihProgressLabel">0%</small></div></div>
+<div class="toast" id="toast"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="/image-host.js"></script><script>document.getElementById("currentYear").textContent=new Date().getFullYear();</script></body></html>
