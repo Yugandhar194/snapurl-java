@@ -9,7 +9,7 @@ const idPattern = /^[A-Za-z0-9_-]{20,40}$/;
 const maxImageBytes = 12 * 1024 * 1024;
 const maxZipBytes = 50 * 1024 * 1024;
 
-const safeName = (name) => String(name || "image").replace(/[\\/\\x00-\\x1f\\x7f]/g, "_").slice(0, 140);
+const safeName = (name) => String(name || "image").split("/").pop().split(String.fromCharCode(92)).pop().replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 140);
 const tokenHash = (token) => createHash("sha256").update(token).digest("hex");
 
 export async function POST(request) {
