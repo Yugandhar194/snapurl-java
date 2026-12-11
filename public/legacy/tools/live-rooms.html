@@ -167,7 +167,7 @@
     const saved=(()=>{try{return JSON.parse(sessionStorage.getItem(identityKey(existing))||"null")}catch{return null}})();
     if(saved?.name)$("#inviteJoinName").value=saved.name;
     setTimeout(()=>$("#inviteJoinName").focus(),50);
-    const joinInvite=()=>{
+    const joinInvite=async()=>{
       const name=clean($("#inviteJoinName").value);
       if(!name){$("#inviteJoinError").textContent="Enter your display name to continue.";$("#inviteJoinName").focus();return}
       const passcode=$("#inviteJoinPasscode").value;
