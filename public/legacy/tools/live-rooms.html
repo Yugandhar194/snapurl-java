@@ -13,13 +13,14 @@
 .live-msg.tone-sky strong,.live-msg.tone-sky p{color:#38bdf8}
 .live-msg.tone-grey strong,.live-msg.tone-grey p{color:#9ca3af}
 .live-msg.tone-violet strong,.live-msg.tone-violet p{color:#a78bfa}
+.live-system{max-width:100%;margin:8px 0 14px;padding:7px 0;border-top:1px solid var(--border);font-size:13px}.live-system strong{font-weight:800}.live-system p{display:inline;margin:0 0 0 5px;font-weight:650}.live-system .live-time{display:none}
 .live-compose input{min-height:48px}
 .live-compose button{min-height:48px}
 @media(max-width:700px){.live-compose{flex-direction:row}.live-compose button{min-width:96px}}
 </style></head><body><div class="live-wrap"><nav class="navbar"><a class="brand" href="/"><span class="brand-mark"><img src="/favicon.svg" alt=""></span><span>SnapURL</span></a><div class="nav-actions"><button class="icon-btn" id="liveTheme" aria-label="Toggle theme">◐</button></div></nav>
 <header class="live-hero"><div class="eyebrow"><span class="dot"></span> SNAPTALK · REAL-TIME CONVERSATIONS</div><h1>One link. <span class="gradient-text">Everyone in sync.</span></h1><p class="hero-copy">Welcome to SnapTalk. Create a room, share its URL and start a real-time conversation with friends, teammates or anyone you invite.</p></header>
 <section id="lobby" class="live-grid"><div class="live-panel"><div class="tool-icon premium-tool-icon">✦</div><h2>Create a room</h2><p class="live-note">Start a new conversation and get a unique link to share.</p><div class="live-field"><label for="createName">Your display name</label><input id="createName" maxlength="32" placeholder="e.g. Yugs"></div><div class="live-field"><label for="roomTitle">Room title (optional)</label><input id="roomTitle" maxlength="60" placeholder="Weekend project chat"></div><div class="live-field"><label for="customRoomCode">Custom room code (optional)</label><input id="customRoomCode" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="e.g. weekend-chat"><span class="live-note">Leave blank to generate a random room code. Your invite URL will be shareable.</span></div><button id="createRoom" class="primary-btn">Create SnapTalk room →</button></div><div class="live-panel"><div class="tool-icon premium-tool-icon">↗</div><h2>Join a room</h2><p class="live-note">Already have a room link or code? Enter it here to join the conversation.</p><div class="live-field"><label for="joinName">Your display name</label><input id="joinName" maxlength="32" placeholder="Your name"></div><div class="live-field"><label for="roomCode">Room link or room code</label><input id="roomCode" placeholder="Paste a room URL or code"></div><button id="joinRoom" class="primary-btn">Join SnapTalk →</button></div></section>
-<section id="room" class="live-panel live-room"><div class="live-toolbar"><div><div class="eyebrow"><span class="dot"></span> <span id="roomTitleText">SNAPTALK ROOM</span></div><h2 id="roomHeading">Conversation</h2><div class="live-members" id="memberCount">Connecting…</div></div><button class="small-btn" id="leaveRoom">Leave room</button></div><div class="live-share"><code id="shareUrl"></code><button class="small-btn" id="copyRoom">Copy invite link</button><span class="live-status" id="connectionStatus">Connecting…</span></div><div class="live-chat" id="messages" aria-live="polite"><div class="live-empty">Joining the room…</div></div><div class="live-members" id="typingStatus" aria-live="polite"></div><form class="live-compose" id="sendForm"><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="Write a message…" required><button class="primary-btn" style="width:auto;min-width:120px">Send</button></form><p class="live-note">Anyone with this invite link can join. Messages are live and are not stored as a permanent chat history. Don't share sensitive information.</p></section><p class="live-error" id="liveError" role="alert"></p><p class="live-note">SnapTalk uses Ably for real-time messaging. Live messaging activates after the server-side <code>ABLY_API_KEY</code> is configured.</p></div>
+<section id="room" class="live-panel live-room"><div class="live-toolbar"><div><div class="eyebrow"><span class="dot"></span> <span id="roomTitleText">SNAPTALK ROOM</span></div><h2 id="roomHeading">Conversation</h2><div class="live-members" id="memberCount">Connecting…</div></div><button class="small-btn" id="leaveRoom">Leave room</button></div><div class="live-share"><code id="shareUrl"></code><button class="small-btn" id="copyRoom">Copy invite link</button><span class="live-status" id="connectionStatus">Connecting…</span></div><div class="live-chat" id="messages" aria-live="polite"><div class="live-empty">Joining the room…</div></div><div class="live-members" id="typingStatus" aria-live="polite"></div><form class="live-compose" id="sendForm"><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="Write a message…" required><button class="primary-btn" style="width:auto;min-width:120px">Send</button></form><p class="live-note">Anyone with this invite link can join. Messages are live and are not stored as a permanent chat history. Don't share sensitive information.</p></section><p class="live-error" id="liveError" role="alert"></p></div>
 <script src="https://cdn.ably.com/lib/ably.min-3.js"></script><script>
 (()=>{
   const $=s=>document.querySelector(s);
@@ -60,6 +61,18 @@
     const body=document.createElement("p");body.textContent=message.text||"";
     who.append(time);item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight;
   }
+  function addPresenceEvent(event){
+    const action=event?.action;
+    if(action!=="enter"&&action!=="leave")return;
+    const memberId=event.clientId||event.connectionId||"guest";
+    const name=event.data?.name||"Someone";
+    const box=$("#messages");if(box.querySelector(".live-empty"))box.innerHTML="";
+    const item=document.createElement("div");
+    item.className="live-msg live-system tone-"+toneFor(memberId);
+    const who=document.createElement("strong");who.textContent=name;
+    const body=document.createElement("p");body.textContent=action==="enter"?"joined room":"left room";
+    item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight;
+  }
   async function connect(){
     if(!window.AblyPubSub||typeof window.AblyPubSub.createClient!=="function"){err("The Ably Pub/Sub v3 client could not load. Check your connection, allow cdn.ably.com, and refresh.");$("#connectionStatus").textContent="Client SDK unavailable";return}
     try{
@@ -82,7 +95,7 @@
       await channel.subscribe("chat",m=>addMessage(m.data));
       await channel.presence.enter({name:displayName});
       const refreshPeople=()=>channel.presence.get().then(savePeople).catch(()=>{});
-      channel.presence.subscribe(["enter","leave","update"],refreshPeople);
+      channel.presence.subscribe(["enter","leave","update"],event=>{refreshPeople();addPresenceEvent(event)});
       await refreshPeople();
       await channel.subscribe("typing",m=>{
         if(m.data.clientId===participantId)return;
