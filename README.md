@@ -57,7 +57,7 @@ The interface is designed to be responsive and includes light and dark themes. M
 
 | Category | Tools |
 |---|---|
-| Images | Image Compressor, JPG ↔ PNG, Image Workspace, Image Collager |
+| Images | Image Compressor, JPG ↔ PNG, Image Workspace, Image Collager, Image Host & Editor, Base64 Image Encoder / Decoder |
 | Documents | Word → PDF, PDF → Word, JPG → PDF, PNG → PDF |
 | PDF utilities | PDF Toolbox, PDF Scale, Excel → PDF |
 | QR codes | QR Generator for URLs, contacts, maps, messages, and other supported content |
@@ -73,6 +73,8 @@ Tool availability and supported input/output formats may vary by utility. Check 
 - Searchable tools directory.
 - Clear validation and user feedback.
 - Local-first file processing wherever supported.
+- Public image hosting with share pages, ZIP batches, browser-based crop and annotation tools, owner deletion and recipient reporting.
+- Base64 text encoding/decoding and image-to-Base64 conversion with preview.
 
 ## 🛠️ Technology Stack
 
