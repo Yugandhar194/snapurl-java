@@ -33,7 +33,7 @@
     <h2>Advanced File &amp; QR Tools (A–Z)</h2>
     <p class="section-sub">Spreadsheet conversion, image workspace, PDF scaling, QR generation and a practical PDF toolbox.</p>
   </div></div>
-  <div class="tool-grid">
+  <div class="tool-grid" data-order="manual">
     <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/excel-to-pdf"><div class="tool-icon advanced-icon">▦</div><h3>Excel → PDF</h3><p>Choose sheets, paper, orientation, margins and scaling before exporting.</p><a class="gradient-tool-btn" href="/tools/excel-to-pdf">Open Excel → PDF</a></article>
     <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/image-workspace"><div class="tool-icon advanced-icon">✦</div><h3>Image Workspace</h3><p>Capture, sort, rename, resize and apply scan-style templates to multiple images.</p><a class="gradient-tool-btn" href="/tools/image-workspace">Open Workspace</a></article>
     <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/pdf-resize"><div class="tool-icon advanced-icon">↗</div><h3>PDF Scale / Resize</h3><p>Enlarge or reduce PDF page dimensions with a percentage or preset.</p><a class="gradient-tool-btn" href="/tools/pdf-resize">Open PDF Resizer</a></article>
@@ -41,10 +41,13 @@
     <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/pdf-toolbox"><div class="tool-icon advanced-icon">▤</div><h3>PDF Toolbox</h3><p>Merge, extract, rotate and convert PDF pages in one focused workspace.</p><a class="gradient-tool-btn" href="/tools/pdf-toolbox">Open PDF Toolbox</a></article>
     <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/file-share"><div class="tool-icon advanced-icon">⇧</div><h3>Secure File Share</h3><p>Encrypt a file with a passcode and share an expiring download link.</p><a class="gradient-tool-btn" href="/tools/file-share">Open Secure File Share</a></article>
 <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/image-host"><div class="tool-icon advanced-icon">🔗</div><h3>Image to Link</h3><p>Upload, crop, annotate and share one or multiple images using a public link.</p><a class="gradient-tool-btn" href="/tools/image-host">Create image link</a></article>
+    <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/live-rooms"><div class="tool-icon advanced-icon">💬</div><h3>Live Collaboration Rooms</h3><p>Create a shareable room for real-time one-to-one or group conversations.</p><a class="gradient-tool-btn" href="/tools/live-rooms">Open Live Rooms</a></article>
+    <article class="tool-card tool-card-3d advanced-card" data-tool-page="/tools/image-base64"><div class="tool-icon advanced-icon">🧬</div><h3>Image Base64 Studio</h3><p>Encode images into Base64 or decode Base64 data into downloadable images.</p><a class="gradient-tool-btn" href="/tools/image-base64">Open Base64 Studio</a></article>
   </div>
 </section></main>
 <script>
 document.querySelectorAll(".tools-section .tool-grid").forEach((grid) => {
+  if (grid.dataset.order === "manual") return;
   [...grid.children]
     .filter((card) => card.matches(".tool-card"))
     .sort((left, right) => {
