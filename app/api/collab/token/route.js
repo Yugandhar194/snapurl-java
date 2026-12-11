@@ -25,7 +25,7 @@ export async function GET(request) {
         Authorization: "Basic " + Buffer.from(key).toString("base64"),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ clientId, capability, ttl: 3600000 }),
+      body: JSON.stringify({ keyName: key.split(":")[0], clientId, capability, ttl: 3600000 }),
       cache: "no-store",
     });
     const payload = await response.json();
