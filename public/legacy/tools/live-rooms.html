@@ -17,10 +17,12 @@
 .live-compose input{min-height:48px}
 .live-compose button{min-height:48px}
 @media(max-width:700px){.live-compose{flex-direction:row}.live-compose button{min-width:96px}}
+.invite-modal[hidden]{display:none!important}.invite-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(8,12,24,.68);backdrop-filter:blur(7px)}.invite-modal-card{width:min(100%,430px);padding:28px;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:0 24px 80px rgba(0,0,0,.3)}.invite-modal-card h2{margin:12px 0 6px}.invite-modal-card .live-field{display:grid;gap:8px;margin:20px 0 14px}.invite-modal-card input{width:100%;box-sizing:border-box}.invite-modal-card .primary-btn{width:100%}
 </style></head><body><div class="live-wrap"><nav class="navbar"><a class="brand" href="/"><span class="brand-mark"><img src="/favicon.svg" alt=""></span><span>SnapURL</span></a><div class="nav-actions"><button class="icon-btn" id="liveTheme" aria-label="Toggle theme">◐</button></div></nav>
 <header class="live-hero"><div class="eyebrow"><span class="dot"></span> SNAPTALK · REAL-TIME CONVERSATIONS</div><h1>One link. <span class="gradient-text">Everyone in sync.</span></h1><p class="hero-copy">Welcome to SnapTalk. Create a room, share its URL and start a real-time conversation with friends, teammates or anyone you invite.</p></header>
 <section id="lobby" class="live-grid"><div class="live-panel"><div class="tool-icon premium-tool-icon">✦</div><h2>Create a room</h2><p class="live-note">Start a new conversation and get a unique link to share.</p><div class="live-field"><label for="createName">Your display name</label><input id="createName" maxlength="32" placeholder="e.g. Yugs"></div><div class="live-field"><label for="roomTitle">Room title (optional)</label><input id="roomTitle" maxlength="60" placeholder="Weekend project chat"></div><div class="live-field"><label for="customRoomCode">Custom room code (optional)</label><input id="customRoomCode" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="e.g. weekend-chat"><span class="live-note">Leave blank to generate a random room code. Your invite URL will be shareable.</span></div><button id="createRoom" class="primary-btn">Create SnapTalk room →</button></div><div class="live-panel"><div class="tool-icon premium-tool-icon">↗</div><h2>Join a room</h2><p class="live-note">Already have a room link or code? Enter it here to join the conversation.</p><div class="live-field"><label for="joinName">Your display name</label><input id="joinName" maxlength="32" placeholder="Your name"></div><div class="live-field"><label for="roomCode">Room link or room code</label><input id="roomCode" placeholder="Paste a room URL or code"></div><button id="joinRoom" class="primary-btn">Join SnapTalk →</button></div></section>
 <section id="room" class="live-panel live-room"><div class="live-toolbar"><div><div class="eyebrow"><span class="dot"></span> <span id="roomTitleText">SNAPTALK ROOM</span></div><h2 id="roomHeading">Conversation</h2><div class="live-members" id="memberCount">Connecting…</div></div><button class="small-btn" id="leaveRoom">Leave room</button></div><div class="live-share"><code id="shareUrl"></code><button class="small-btn" id="copyRoom">Copy invite link</button><span class="live-status" id="connectionStatus">Connecting…</span></div><div class="live-chat" id="messages" aria-live="polite"><div class="live-empty">Joining the room…</div></div><div class="live-members" id="typingStatus" aria-live="polite"></div><form class="live-compose" id="sendForm"><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="Write a message…" required><button class="primary-btn" style="width:auto;min-width:120px">Send</button></form><p class="live-note">Anyone with this invite link can join. Messages are live and are not stored as a permanent chat history. Don't share sensitive information.</p></section><p class="live-error" id="liveError" role="alert"></p></div>
+<div id="inviteJoinModal" class="invite-modal" hidden role="dialog" aria-modal="true" aria-labelledby="inviteJoinTitle"><div class="invite-modal-card"><div class="eyebrow"><span class="dot"></span> SNAPTALK INVITATION</div><h2 id="inviteJoinTitle">You've been invited!</h2><p class="live-note">Enter your display name to join this conversation.</p><label class="live-field"><span>Your display name</span><input id="inviteJoinName" maxlength="32" autocomplete="name" placeholder="Your name"></label><button id="inviteJoinButton" class="primary-btn">Join SnapTalk →</button><p class="live-error" id="inviteJoinError" role="alert"></p></div></div>
 <script src="https://cdn.ably.com/lib/ably.min-3.js"></script><script>
 (()=>{
   const $=s=>document.querySelector(s);
@@ -143,6 +145,22 @@
   $("#liveTheme").onclick=()=>{const d=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=d;localStorage.setItem("snapurl-theme",d)};
   const savedTheme=localStorage.getItem("snapurl-theme");if(savedTheme)document.documentElement.dataset.theme=savedTheme;
   const existing=new URLSearchParams(location.search).get("room");
-  if(existing){$("#roomCode").value=existing;$("#joinRoom").focus()}
+  if(existing){
+    $("#roomCode").value=existing;
+    $("#inviteJoinModal").hidden=false;
+    document.body.style.overflow="hidden";
+    const saved=(()=>{try{return JSON.parse(sessionStorage.getItem(identityKey(existing))||"null")}catch{return null}})();
+    if(saved?.name)$("#inviteJoinName").value=saved.name;
+    setTimeout(()=>$("#inviteJoinName").focus(),50);
+    const joinInvite=()=>{
+      const name=clean($("#inviteJoinName").value);
+      if(!name){$("#inviteJoinError").textContent="Enter your display name to continue.";$("#inviteJoinName").focus();return}
+      $("#inviteJoinError").textContent="";
+      $("#inviteJoinModal").hidden=true;document.body.style.overflow="";
+      enterRoom(name,existing,"SnapTalk conversation");
+    };
+    $("#inviteJoinButton").onclick=joinInvite;
+    $("#inviteJoinName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();joinInvite()}});
+  }
 })();
 </script></body></html>
