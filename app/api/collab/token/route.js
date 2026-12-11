@@ -15,12 +15,14 @@ export async function GET(request) {
   }
 
   const url = new URL(request.url);
-  const room = (url.searchParams.get("room") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
-  const clientId = (url.searchParams.get("clientId") || "guest").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 32);
-  if (!room) return NextResponse.json({ error: "A room ID is required." }, { status: 400 });
+  const room = url.searchParams.get("room") || "";
+  const clientId = url.searchParams.get("clientId") || "guest";
+  if (!/^[A-Za-z0-9_-]{3,40}$/.test(room)) return NextResponse.json({ error: "A valid room ID is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(clientId)) return NextResponse.json({ error: "Invalid client identity." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   const proof = url.searchParams.get("proof") || "";
   try {
     const roomBlob = await get("snaptalk-rooms/" + room + ".json", { access: "private", useCache: false });
+    if (!roomBlob || roomBlob.statusCode !== 200) return NextResponse.json({ error: "This SnapTalk room does not exist or is no longer available." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     if (roomBlob?.statusCode === 200) {
       const roomRecord = JSON.parse(await new Response(roomBlob.stream).text());
       if (roomRecord.passcodeHash) {
