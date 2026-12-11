@@ -31,20 +31,20 @@ export async function POST(request) {
     if (![0, 1, 7, 30].includes(expiryDays)) return Response.json({ error: "Invalid link lifetime." }, { status: 400, headers: noStore });
     const expiresAt = expiryDays ? Date.now() + expiryDays * 86400000 : null;
     const blob = await put(`image-host/${id}/${filename}`, file, {
-      access: "public",
+      access: "private",
       addRandomSuffix: false,
       contentType: type,
       cacheControlMaxAge: 31536000,
     });
     const metadata = {
-      id, url: blob.url, pathname: blob.pathname, filename, contentType: type,
+      id, pathname: blob.pathname, filename, contentType: type,
       size: file.size, createdAt: Date.now(), expiresAt, deleteTokenHash: tokenHash(deleteToken),
       kind: isZip ? "zip" : "image",
     };
     await put(`image-host-meta/${id}.json`, JSON.stringify(metadata), {
       access: "private", addRandomSuffix: false, allowOverwrite: false, contentType: "application/json",
     });
-    return Response.json({ id, url: blob.url, filename, size: file.size, deleteToken, kind: metadata.kind }, { headers: noStore });
+    return Response.json({ id, filename, size: file.size, deleteToken, kind: metadata.kind }, { headers: noStore });
   } catch (error) {
     console.error("Image hosting upload failed", error);
     return Response.json({ error: "Upload failed. Check that Vercel Blob is connected and try again." }, { status: 503, headers: noStore });
