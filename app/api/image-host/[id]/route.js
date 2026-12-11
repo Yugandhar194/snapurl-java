@@ -18,8 +18,8 @@ export async function GET(_request, { params }) {
   try {
     const metadata = await readMetadata(id);
     if (!metadata) return Response.json({ error: "Share not found." }, { status: 404, headers: noStore });
-    if (metadata.expiresAt && metadata.expiresAt <= Date.now()) { await del(metadata.url); await del(`image-host-meta/${id}.json`, { access: "private" }); return Response.json({ error: "This share has expired." }, { status: 410, headers: noStore }); }
-    return Response.json({ id: metadata.id, url: metadata.url, filename: metadata.filename, contentType: metadata.contentType, size: metadata.size, kind: metadata.kind }, { headers: noStore });
+    if (metadata.expiresAt && metadata.expiresAt <= Date.now()) { await del(metadata.pathname, { access: "private" }); await del(`image-host-meta/${id}.json`, { access: "private" }); return Response.json({ error: "This share has expired." }, { status: 410, headers: noStore }); }
+    return Response.json({ id: metadata.id, filename: metadata.filename, contentType: metadata.contentType, size: metadata.size, kind: metadata.kind }, { headers: noStore });
   } catch (error) {
     console.error("Image share lookup failed", error);
     return Response.json({ error: "Could not load this share." }, { status: 503, headers: noStore });
@@ -35,7 +35,7 @@ export async function DELETE(request, { params }) {
     const token = request.headers.get("x-delete-token") || "";
     const supplied = createHash("sha256").update(token).digest("hex");
     if (!token || supplied !== metadata.deleteTokenHash) return Response.json({ error: "Delete permission was not provided." }, { status: 403, headers: noStore });
-    await del(metadata.url);
+    await del(metadata.pathname, { access: "private" });
     await del(`image-host-meta/${id}.json`, { access: "private" });
     return Response.json({ ok: true }, { headers: noStore });
   } catch (error) {
