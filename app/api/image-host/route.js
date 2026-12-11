@@ -26,7 +26,7 @@ export async function POST(request) {
     if (!file.size || file.size > limit) return Response.json({ error: isZip ? "ZIP files must be 50 MB or smaller." : "Each image must be 12 MB or smaller." }, { status: 413, headers: noStore });
     const id = randomBytes(18).toString("base64url");
     const deleteToken = randomBytes(32).toString("base64url");
-    const filename = safeName(file.name || (isZip ? "images.zip" : "image"));
+    const filename = safeName(file.name || (isZip ? "images.zip" : "image"));\n    const expiryDays = Number(form.get("expiry") || 0);\n    if (![0, 1, 7, 30].includes(expiryDays)) return Response.json({ error: "Invalid link lifetime." }, { status: 400, headers: noStore });\n    const expiresAt = expiryDays ? Date.now() + expiryDays * 86400000 : null;
     const blob = await put(`image-host/${id}/${filename}`, file, {
       access: "public",
       addRandomSuffix: false,
@@ -35,7 +35,7 @@ export async function POST(request) {
     });
     const metadata = {
       id, url: blob.url, pathname: blob.pathname, filename, contentType: type,
-      size: file.size, createdAt: Date.now(), deleteTokenHash: tokenHash(deleteToken),
+      size: file.size, createdAt: Date.now(), expiresAt, deleteTokenHash: tokenHash(deleteToken),
       kind: isZip ? "zip" : "image",
     };
     await put(`image-host-meta/${id}.json`, JSON.stringify(metadata), {
