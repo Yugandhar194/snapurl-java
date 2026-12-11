@@ -20,7 +20,7 @@
 <header class="live-hero"><div class="eyebrow"><span class="dot"></span> SNAPTALK · REAL-TIME CONVERSATIONS</div><h1>One link. <span class="gradient-text">Everyone in sync.</span></h1><p class="hero-copy">Welcome to SnapTalk. Create a room, share its URL and start a real-time conversation with friends, teammates or anyone you invite.</p></header>
 <section id="lobby" class="live-grid"><div class="live-panel"><div class="tool-icon premium-tool-icon">✦</div><h2>Create a room</h2><p class="live-note">Start a new conversation and get a unique link to share.</p><div class="live-field"><label for="createName">Your display name</label><input id="createName" maxlength="32" placeholder="e.g. Yugs"></div><div class="live-field"><label for="roomTitle">Room title (optional)</label><input id="roomTitle" maxlength="60" placeholder="Weekend project chat"></div><div class="live-field"><label for="customRoomCode">Custom room code (optional)</label><input id="customRoomCode" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="e.g. weekend-chat"><span class="live-note">Leave blank to generate a random room code. Your invite URL will be shareable.</span></div><button id="createRoom" class="primary-btn">Create SnapTalk room →</button></div><div class="live-panel"><div class="tool-icon premium-tool-icon">↗</div><h2>Join a room</h2><p class="live-note">Already have a room link or code? Enter it here to join the conversation.</p><div class="live-field"><label for="joinName">Your display name</label><input id="joinName" maxlength="32" placeholder="Your name"></div><div class="live-field"><label for="roomCode">Room link or room code</label><input id="roomCode" placeholder="Paste a room URL or code"></div><button id="joinRoom" class="primary-btn">Join SnapTalk →</button></div></section>
 <section id="room" class="live-panel live-room"><div class="live-toolbar"><div><div class="eyebrow"><span class="dot"></span> <span id="roomTitleText">SNAPTALK ROOM</span></div><h2 id="roomHeading">Conversation</h2><div class="live-members" id="memberCount">Connecting…</div></div><button class="small-btn" id="leaveRoom">Leave room</button></div><div class="live-share"><code id="shareUrl"></code><button class="small-btn" id="copyRoom">Copy invite link</button><span class="live-status" id="connectionStatus">Connecting…</span></div><div class="live-chat" id="messages" aria-live="polite"><div class="live-empty">Joining the room…</div></div><div class="live-members" id="typingStatus" aria-live="polite"></div><form class="live-compose" id="sendForm"><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="Write a message…" required><button class="primary-btn" style="width:auto;min-width:120px">Send</button></form><p class="live-note">Anyone with this invite link can join. Messages are live and are not stored as a permanent chat history. Don't share sensitive information.</p></section><p class="live-error" id="liveError" role="alert"></p><p class="live-note">SnapTalk uses Ably for real-time messaging. Live messaging activates after the server-side <code>ABLY_API_KEY</code> is configured.</p></div>
-<script src="https://cdn.ably.com/lib/ably.min-2.js"></script><script>
+<script src="https://cdn.ably.com/lib/ably.min-3.js"></script><script>
 (()=>{
   const $=s=>document.querySelector(s);
   let client=null,channel=null,roomId="",displayName="",participantId="",typingTimer=null;
@@ -64,7 +64,17 @@
     if(!window.Ably){err("The real-time client could not load. Check your connection and refresh.");return}
     try{
       $("#connectionStatus").textContent="Authenticating…";
-      client=new Ably.Realtime({authUrl:"/api/collab/token?room="+encodeURIComponent(roomId)+"&clientId="+encodeURIComponent(participantId),authMethod:"GET"});
+      client=AblyPubSub.createClient({
+        clientId:participantId,
+        authCallback:async(tokenParams,callback)=>{
+          try{
+            const response=await fetch("/api/collab/token?room="+encodeURIComponent(roomId)+"&clientId="+encodeURIComponent(participantId),{cache:"no-store"});
+            const token=await response.text();
+            if(!response.ok)throw new Error(token||"Token authorization failed.");
+            callback(null,token);
+          }catch(error){callback(error,null)}
+        }
+      });
       client.connection.on("connected",()=>{$("#connectionStatus").textContent="● Connected";err("")});
       client.connection.on("failed",state=>{err("Connection failed: "+(state.reason?.message||"Ably rejected the connection."));$("#connectionStatus").textContent="Not connected"});
       client.connection.on("disconnected",()=>$("#connectionStatus").textContent="Reconnecting…");
