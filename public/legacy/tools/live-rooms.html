@@ -1,10 +1,125 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Create a live room and collaborate through a shareable link."><title>SnapTalk — Real-time chat by SnapURL</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/theme.css"><style>
 .live-wrap{max-width:980px;margin:0 auto;padding:24px}.live-hero{padding:24px 0 28px}.live-hero h1{font-size:clamp(34px,5vw,54px)}.live-panel{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px;box-shadow:var(--shadow-card)}.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.live-field{display:grid;gap:7px;margin:12px 0}.live-field label{font-size:13px;color:var(--text-dim);font-weight:700}.live-field input{width:100%;padding:13px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);color:var(--text)}.live-note{color:var(--text-dim);font-size:13px;line-height:1.6}.live-room{display:none}.live-room.active{display:block}.live-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.live-status{font-size:12px;color:var(--success)}.live-chat{height:420px;overflow:auto;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface-2)}.live-msg{margin:0 0 13px;max-width:85%}.live-msg strong{font-size:12px;color:var(--brand-strong)}.live-msg p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.live-compose{display:flex;gap:9px;margin-top:12px}.live-compose input{flex:1;min-width:0;padding:13px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);color:var(--text)}.live-members{font-size:12px;color:var(--text-dim)}.live-error{color:var(--danger);font-size:13px;min-height:20px}.live-share{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.live-share code{padding:9px;background:var(--surface-2);border-radius:9px;overflow-wrap:anywhere}.live-empty{padding:26px;text-align:center;color:var(--text-dim)}@media(max-width:700px){.live-grid{grid-template-columns:1fr}.live-wrap{padding:16px}.live-chat{height:55vh}.live-compose{flex-direction:column}}
+
+/* SnapTalk participant identity and message tones */
+.live-msg{max-width:92%;padding:0;margin:0 0 16px}
+.live-msg strong,.live-msg p{display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.live-msg strong{font-size:12px;font-weight:850;letter-spacing:.01em}
+.live-msg p{margin:4px 0 0;line-height:1.55}
+.live-msg.tone-pink strong,.live-msg.tone-pink p{color:#f472b6}
+.live-msg.tone-yellow strong,.live-msg.tone-yellow p{color:#eab308}
+.live-msg.tone-green strong,.live-msg.tone-green p{color:#22c55e}
+.live-msg.tone-sky strong,.live-msg.tone-sky p{color:#38bdf8}
+.live-msg.tone-grey strong,.live-msg.tone-grey p{color:#9ca3af}
+.live-msg.tone-violet strong,.live-msg.tone-violet p{color:#a78bfa}
+.live-compose input{min-height:48px}
+.live-compose button{min-height:48px}
+@media(max-width:700px){.live-compose{flex-direction:row}.live-compose button{min-width:96px}}
 </style></head><body><div class="live-wrap"><nav class="navbar"><a class="brand" href="/"><span class="brand-mark"><img src="/favicon.svg" alt=""></span><span>SnapURL</span></a><div class="nav-actions"><button class="icon-btn" id="liveTheme" aria-label="Toggle theme">◐</button></div></nav>
 <header class="live-hero"><div class="eyebrow"><span class="dot"></span> SNAPTALK · REAL-TIME CONVERSATIONS</div><h1>One link. <span class="gradient-text">Everyone in sync.</span></h1><p class="hero-copy">Welcome to SnapTalk. Create a room, share its URL and start a real-time conversation with friends, teammates or anyone you invite.</p></header>
 <section id="lobby" class="live-grid"><div class="live-panel"><div class="tool-icon premium-tool-icon">✦</div><h2>Create a room</h2><p class="live-note">Start a new conversation and get a unique link to share.</p><div class="live-field"><label for="createName">Your display name</label><input id="createName" maxlength="32" placeholder="e.g. Yugs"></div><div class="live-field"><label for="roomTitle">Room title (optional)</label><input id="roomTitle" maxlength="60" placeholder="Weekend project chat"></div><div class="live-field"><label for="customRoomCode">Custom room code (optional)</label><input id="customRoomCode" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="e.g. weekend-chat"><span class="live-note">Leave blank to generate a random room code. Your invite URL will be shareable.</span></div><button id="createRoom" class="primary-btn">Create SnapTalk room →</button></div><div class="live-panel"><div class="tool-icon premium-tool-icon">↗</div><h2>Join a room</h2><p class="live-note">Already have a room link or code? Enter it here to join the conversation.</p><div class="live-field"><label for="joinName">Your display name</label><input id="joinName" maxlength="32" placeholder="Your name"></div><div class="live-field"><label for="roomCode">Room link or room code</label><input id="roomCode" placeholder="Paste a room URL or code"></div><button id="joinRoom" class="primary-btn">Join SnapTalk →</button></div></section>
 <section id="room" class="live-panel live-room"><div class="live-toolbar"><div><div class="eyebrow"><span class="dot"></span> <span id="roomTitleText">SNAPTALK ROOM</span></div><h2 id="roomHeading">Conversation</h2><div class="live-members" id="memberCount">Connecting…</div></div><button class="small-btn" id="leaveRoom">Leave room</button></div><div class="live-share"><code id="shareUrl"></code><button class="small-btn" id="copyRoom">Copy invite link</button><span class="live-status" id="connectionStatus">Connecting…</span></div><div class="live-chat" id="messages" aria-live="polite"><div class="live-empty">Joining the room…</div></div><div class="live-members" id="typingStatus" aria-live="polite"></div><form class="live-compose" id="sendForm"><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="Write a message…" required><button class="primary-btn" style="width:auto;min-width:120px">Send</button></form><p class="live-note">Anyone with this invite link can join. Messages are live and are not stored as a permanent chat history. Don't share sensitive information.</p></section><p class="live-error" id="liveError" role="alert"></p><p class="live-note">SnapTalk uses Ably for real-time messaging. Live messaging activates after the server-side <code>ABLY_API_KEY</code> is configured.</p></div>
 <script src="https://cdn.ably.com/lib/ably.min-2.js"></script><script>
-(()=>{const $=s=>document.querySelector(s);let client=null,channel=null,roomId="",displayName="",typingTimer=null;const err=m=>$("#liveError").textContent=m;const clean=s=>String(s||"").trim();function makeId(){return crypto.randomUUID().replace(/-/g,"").slice(0,16)}function roomFrom(v){const s=clean(v);try{const u=new URL(s);return u.searchParams.get("room")||u.pathname.split("/").filter(Boolean).pop()}catch{return s.replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)}}function showRoom(id,name,title){roomId=id;displayName=name;$("#lobby").style.display="none";$("#room").classList.add("active");$("#roomHeading").textContent=title||"SnapTalk conversation";$("#roomTitleText").textContent="SNAPTALK · "+id;const url=new URL(location.href);url.searchParams.set("room",id);history.replaceState({}, "",url);$("#shareUrl").textContent=url.href;connect()}function addMessage(name,text,time){const box=$("#messages");if(box.querySelector(".live-empty"))box.innerHTML="";const item=document.createElement("div");item.className="live-msg";const who=document.createElement("strong");who.textContent=name+" · "+new Date(time||Date.now()).toLocaleTimeString();const body=document.createElement("p");body.textContent=text;item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight}async function connect(){if(!window.Ably){err("The real-time client could not load. Check your connection and refresh.");return}try{client=new Ably.Realtime({authUrl:"/api/collab/token?room="+encodeURIComponent(roomId)+"&clientId="+encodeURIComponent(displayName.slice(0,32)),authMethod:"GET"});client.connection.on("connected",()=>$("#connectionStatus").textContent="● Connected");client.connection.on("failed",()=>err("Could not connect. Check that the room service is configured."));channel=client.channels.get("snapurl-room:"+roomId);await channel.subscribe("chat",m=>addMessage(m.data.name,m.data.text,m.data.time));await channel.presence.enter({name:displayName});channel.presence.subscribe(["enter","leave","update"],()=>channel.presence.get().then(m=>{$("#memberCount").textContent=m.length+" participant"+(m.length===1?"":"s")+" online"}));channel.subscribe("typing",m=>{$("#typingStatus").textContent=m.data.name+" is typing…";clearTimeout(typingTimer);typingTimer=setTimeout(()=>$("#typingStatus").textContent="",1400)});$("#messages").innerHTML="";}catch(e){err(e.message||"Unable to join this room.");$("#connectionStatus").textContent="Not connected"}}$("#createRoom").onclick=()=>{const n=clean($("#createName").value);const custom=clean($("#customRoomCode").value).toLowerCase();if(!n){err("Enter a display name first.");return}if(custom&&!/^[a-z0-9_-]{3,40}$/.test(custom)){err("Use 3–40 letters, numbers, hyphens or underscores for a custom room code.");return}err("");showRoom(custom||makeId(),n,clean($("#roomTitle").value))};$("#joinRoom").onclick=()=>{const n=clean($("#joinName").value),id=roomFrom($("#roomCode").value);if(!n||!id){err("Enter your name and a room link or code.");return}err("");showRoom(id,n,"SnapTalk conversation")};$("#sendForm").onsubmit=async e=>{e.preventDefault();const text=clean($("#messageInput").value);if(!text||!channel)return;try{await channel.publish("chat",{name:displayName,text,time:Date.now()});$("#messageInput").value=""}catch{err("Message could not be sent.")}};$("#messageInput").addEventListener("input",()=>{if(channel)channel.publish("typing",{name:displayName}).catch(()=>{})});$("#copyRoom").onclick=()=>navigator.clipboard.writeText($("#shareUrl").textContent).then(()=>$("#copyRoom").textContent="Copied!").catch(()=>err("Could not copy link."));$("#leaveRoom").onclick=()=>{if(client)client.close();location.href="/tools/live-rooms"};$("#liveTheme").onclick=()=>{const d=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=d;localStorage.setItem("snapurl-theme",d)};const saved=localStorage.getItem("snapurl-theme");if(saved)document.documentElement.dataset.theme=saved;const existing=new URLSearchParams(location.search).get("room");if(existing){$("#roomCode").value=existing;$("#joinRoom").focus()}})();
+(()=>{
+  const $=s=>document.querySelector(s);
+  let client=null,channel=null,roomId="",displayName="",participantId="",typingTimer=null;
+  const err=m=>$("#liveError").textContent=m;
+  const clean=s=>String(s||"").trim();
+  const tones=["pink","yellow","green","sky","grey","violet"];
+  const toneFor=id=>{let h=0;for(let i=0;i<String(id).length;i++)h=(h*31+String(id).charCodeAt(i))>>>0;return tones[h%tones.length]};
+  const identityKey=id=>"snaptalk:identity:"+id;
+  const peopleKey=id=>"snaptalk:people:"+id;
+  function makeId(){return crypto.randomUUID().replace(/-/g,"").slice(0,16)}
+  function roomFrom(v){const s=clean(v);try{const u=new URL(s);return u.searchParams.get("room")||u.pathname.split("/").filter(Boolean).pop()}catch{return s.replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)}}
+  function getIdentity(id,name){
+    let saved=null;try{saved=JSON.parse(sessionStorage.getItem(identityKey(id))||"null")}catch{}
+    if(saved&&saved.name===name&&saved.clientId){participantId=saved.clientId;return}
+    participantId="st_"+makeId();
+    sessionStorage.setItem(identityKey(id),JSON.stringify({clientId:participantId,name,roomId:id,joinedAt:Date.now()}));
+  }
+  function savePeople(members){
+    const people=members.map(m=>({clientId:m.clientId||"",name:m.data?.name||"Guest",tone:toneFor(m.clientId||"guest")}));
+    sessionStorage.setItem(peopleKey(roomId),JSON.stringify(people));
+    $("#memberCount").textContent=people.length+" participant"+(people.length===1?"":"s")+" online";
+  }
+  function showRoom(id,name,title){
+    roomId=id;displayName=name;getIdentity(id,name);
+    $("#lobby").style.display="none";$("#room").classList.add("active");
+    $("#roomHeading").textContent=title||"SnapTalk conversation";
+    $("#roomTitleText").textContent="SNAPTALK · "+id;
+    const url=new URL(location.href);url.searchParams.set("room",id);history.replaceState({}, "",url);
+    $("#shareUrl").textContent=url.href;connect();
+  }
+  function addMessage(message){
+    const box=$("#messages");if(box.querySelector(".live-empty"))box.innerHTML="";
+    const item=document.createElement("div");
+    item.className="live-msg tone-"+toneFor(message.clientId||message.name||"guest");
+    const who=document.createElement("strong");
+    who.textContent=(message.name||"Guest")+" · "+new Date(message.time||Date.now()).toLocaleTimeString();
+    const body=document.createElement("p");body.textContent=message.text||"";
+    item.append(who,body);box.append(item);box.scrollTop=box.scrollHeight;
+  }
+  async function connect(){
+    if(!window.Ably){err("The real-time client could not load. Check your connection and refresh.");return}
+    try{
+      $("#connectionStatus").textContent="Authenticating…";
+      client=new Ably.Realtime({authUrl:"/api/collab/token?room="+encodeURIComponent(roomId)+"&clientId="+encodeURIComponent(participantId),authMethod:"GET"});
+      client.connection.on("connected",()=>{$("#connectionStatus").textContent="● Connected";err("")});
+      client.connection.on("failed",state=>{err("Connection failed: "+(state.reason?.message||"Ably rejected the connection."));$("#connectionStatus").textContent="Not connected"});
+      client.connection.on("disconnected",()=>$("#connectionStatus").textContent="Reconnecting…");
+      channel=client.channels.get("snapurl-room:"+roomId);
+      await channel.subscribe("chat",m=>addMessage(m.data));
+      await channel.presence.enter({name:displayName});
+      const refreshPeople=()=>channel.presence.get().then(savePeople).catch(()=>{});
+      channel.presence.subscribe(["enter","leave","update"],refreshPeople);
+      await refreshPeople();
+      await channel.subscribe("typing",m=>{
+        if(m.data.clientId===participantId)return;
+        $("#typingStatus").textContent=(m.data.name||"Someone")+" is typing…";
+        clearTimeout(typingTimer);typingTimer=setTimeout(()=>$("#typingStatus").textContent="",1400);
+      });
+      $("#messages").innerHTML="";
+      $("#messageInput").focus();
+    }catch(e){
+      const reason=e?.message||e?.cause?.message||"Unable to join this room.";
+      err("SnapTalk could not connect: "+reason);
+      $("#connectionStatus").textContent="Not connected";
+    }
+  }
+  function enterRoom(name,code,title){
+    const id=roomFrom(code);
+    if(!name||!id){err("Enter your name and a room link or code.");return}
+    if(!/^[A-Za-z0-9_-]{3,40}$/.test(id)){err("Room codes must contain 3–40 letters, numbers, hyphens or underscores.");return}
+    err("");showRoom(id,name,title);
+  }
+  $("#createRoom").onclick=()=>{
+    const n=clean($("#createName").value),custom=clean($("#customRoomCode").value).toLowerCase();
+    if(!n){err("Enter a display name first.");return}
+    if(custom&&!/^[a-z0-9_-]{3,40}$/.test(custom)){err("Use 3–40 letters, numbers, hyphens or underscores for a custom room code.");return}
+    err("");showRoom(custom||makeId(),n,clean($("#roomTitle").value));
+  };
+  $("#joinRoom").onclick=()=>enterRoom(clean($("#joinName").value),$("#roomCode").value,"SnapTalk conversation");
+  $("#sendForm").onsubmit=async e=>{
+    e.preventDefault();const input=$("#messageInput"),text=clean(input.value);
+    if(!text)return;
+    if(!channel||client?.connection?.state!=="connected"){err("Not connected yet. Wait for SnapTalk to reconnect, then send again.");return}
+    try{
+      await channel.publish("chat",{clientId:participantId,name:displayName,text,time:Date.now()});
+      input.value="";err("");input.focus();
+    }catch(e){err("Message could not be sent: "+(e?.message||"connection unavailable"))}
+  };
+  $("#messageInput").addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#sendForm").requestSubmit()}
+  });
+  $("#messageInput").addEventListener("input",()=>{
+    if(channel&&client?.connection?.state==="connected")channel.publish("typing",{clientId:participantId,name:displayName}).catch(()=>{});
+  });
+  $("#copyRoom").onclick=()=>navigator.clipboard.writeText($("#shareUrl").textContent).then(()=>$("#copyRoom").textContent="Copied!").catch(()=>err("Could not copy link."));
+  $("#leaveRoom").onclick=()=>{if(client)client.close();location.href="/tools/live-rooms"};
+  $("#liveTheme").onclick=()=>{const d=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=d;localStorage.setItem("snapurl-theme",d)};
+  const savedTheme=localStorage.getItem("snapurl-theme");if(savedTheme)document.documentElement.dataset.theme=savedTheme;
+  const existing=new URLSearchParams(location.search).get("room");
+  if(existing){$("#roomCode").value=existing;$("#joinRoom").focus()}
+})();
 </script></body></html>
