@@ -10,6 +10,7 @@ export default function LegacyPage({ file }) {
   useEffect(() => {
     let cancelled = false;
     const page = pageRef.current;
+    const injectedHeadNodes = [];
 
     async function loadPage() {
       try {
@@ -17,6 +18,15 @@ export default function LegacyPage({ file }) {
         if (!response.ok) throw new Error("Page could not be loaded.");
 
         const source = new DOMParser().parseFromString(await response.text(), "text/html");
+        // Legacy tool pages keep page-specific styles in their own <head>.
+        // Copy those styles into the real document head before injecting body markup,
+        // otherwise the React wrapper renders the raw, unstyled HTML.
+        source.head.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
+          const clone = node.cloneNode(true);
+          clone.dataset.legacyPageStyle = file;
+          document.head.appendChild(clone);
+          injectedHeadNodes.push(clone);
+        });
         const scripts = [...source.body.querySelectorAll("script")];
         scripts.forEach((script) => script.remove());
         document.title = source.title || "SnapURL";
@@ -74,6 +84,7 @@ export default function LegacyPage({ file }) {
     return () => {
       cancelled = true;
       if (page) page.replaceChildren();
+      injectedHeadNodes.forEach((node) => node.remove());
       document.body.className = "";
     };
   }, [file]);
