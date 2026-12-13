@@ -1,9 +1,20 @@
+import { timingSafeEqual } from "node:crypto";
 import { syncKnowledgeBase } from "../knowledge";
 import { readKnowledgeIndex } from "../storage";
 import { noStore } from "../knowledge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function isAuthorized(request) {
+  const secret = process.env.AI_GUIDE_SYNC_SECRET;
+  if (!secret) return false;
+  const supplied = request.headers.get("authorization") || "";
+  const expected = "Bearer " + secret;
+  const suppliedBytes = Buffer.from(supplied);
+  const expectedBytes = Buffer.from(expected);
+  return suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
+}
 
 export async function GET() {
   const index = await readKnowledgeIndex();
@@ -17,7 +28,14 @@ export async function GET() {
   }, { headers: noStore });
 }
 
-export async function POST() {
+export async function POST(request) {
+  if (!isAuthorized(request)) {
+    return Response.json({ error: "Manual knowledge sync is not authorized." }, {
+      status: process.env.AI_GUIDE_SYNC_SECRET ? 401 : 503,
+      headers: noStore,
+    });
+  }
+
   try {
     const index = await syncKnowledgeBase();
     return Response.json({
@@ -30,6 +48,6 @@ export async function POST() {
     }, { headers: noStore });
   } catch (error) {
     console.error("AI Guide repository sync failed", error);
-    return Response.json({ error: error.message || "Could not index the GitHub repository." }, { status: 503, headers: noStore });
+    return Response.json({ error: "Could not index the GitHub repository." }, { status: 503, headers: noStore });
   }
 }
