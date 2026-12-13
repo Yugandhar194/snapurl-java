@@ -5,14 +5,20 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test",
+    "format:html": "prettier --write \"public/**/*.html\" \"src/**/*.html\"",
+    "format:check": "prettier --check \"public/**/*.html\" \"src/**/*.html\""
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.4",
     "@vercel/blob": "^2.8.2",
     "diff": "^9.0.0",
-    "next": "^16.4.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
   }
 }
