@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { applyTheme, getPreferredTheme } from "./themePreference";
 
+const AI_GUIDE_MARKUP = '<button class="ai-guide-launcher" id="aiGuideLauncher" type="button" aria-controls="aiGuidePanel" aria-expanded="false"><span class="ai-guide-launcher-dot"></span><span>AI Guide</span></button><aside class="ai-guide-panel" id="aiGuidePanel" aria-label="SnapURL AI Guide" aria-hidden="true"><header class="ai-guide-header"><div><span class="ai-guide-status"><i></i> READY TO HELP</span><h2>Ask SnapURL</h2></div><button class="ai-guide-close" id="aiGuideClose" type="button" aria-label="Close AI Guide">×</button></header><div class="ai-guide-messages" id="aiGuideMessages" aria-live="polite"><div class="ai-guide-message ai-guide-message-assistant"><p>Hey there! I’m your SnapURL AI Guide. I can walk you through this tool, explain its options, and help you discover other SnapURL features.</p></div></div><div class="ai-guide-chips" id="aiGuideChips"><button type="button" data-question="How do I use this tool?">How do I use this tool?</button><button type="button" data-question="What else can SnapURL do?">Explore SnapURL</button></div><form class="ai-guide-form" id="aiGuideForm"><label class="sr-only" for="aiGuideInput">Ask the SnapURL AI Guide</label><input id="aiGuideInput" maxlength="500" autocomplete="off" placeholder="Ask about this tool…" /><button type="submit" aria-label="Send message">↑</button></form></aside>';
+
 export default function LegacyPage({ file }) {
   const pageRef = useRef(null);
   const [error, setError] = useState("");
@@ -14,13 +16,10 @@ export default function LegacyPage({ file }) {
 
     async function loadPage() {
       try {
-        const response = await fetch(`/legacy/${file}`);
+        const response = await fetch("/legacy/" + file);
         if (!response.ok) throw new Error("Page could not be loaded.");
 
         const source = new DOMParser().parseFromString(await response.text(), "text/html");
-        // Legacy tool pages keep page-specific styles in their own <head>.
-        // Copy those styles into the real document head before injecting body markup,
-        // otherwise the React wrapper renders the raw, unstyled HTML.
         source.head.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
           const clone = node.cloneNode(true);
           clone.dataset.legacyPageStyle = file;
@@ -33,6 +32,12 @@ export default function LegacyPage({ file }) {
         document.body.className = source.body.className;
         applyTheme(getPreferredTheme());
         page.innerHTML = source.body.innerHTML;
+
+        const isToolPage = file.startsWith("tools/");
+        if (isToolPage && !page.querySelector("#aiGuideLauncher")) {
+          page.insertAdjacentHTML("beforeend", AI_GUIDE_MARKUP);
+        }
+
         const aliasInput = page.querySelector("#alias");
         if (aliasInput) aliasInput.pattern = "[A-Za-z0-9_\\-]+";
         const nav = page.querySelector(".navbar, .advanced-nav, .tool-page-nav");
@@ -70,6 +75,16 @@ export default function LegacyPage({ file }) {
               script.textContent = original.textContent;
               resolve();
             }
+            page.appendChild(script);
+          });
+        }
+
+        if (isToolPage && !cancelled) {
+          await new Promise((resolve) => {
+            const script = document.createElement("script");
+            script.src = "/ai-guide.js";
+            script.onload = resolve;
+            script.onerror = resolve;
             page.appendChild(script);
           });
         }
