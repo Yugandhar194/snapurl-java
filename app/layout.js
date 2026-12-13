@@ -12,6 +12,7 @@ export default function RootLayout({ children }) {
         <link rel="stylesheet" href="/tool-pages.css" />
         <link rel="stylesheet" href="/extra-tools.css" />
         <link rel="stylesheet" href="/image-host.css" />
+        <link rel="stylesheet" href="/ai-guide.css" />
       </head>
       <body suppressHydrationWarning>{children}</body>
     </html>
