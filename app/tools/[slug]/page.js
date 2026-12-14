@@ -3,6 +3,7 @@ import LegacyPage from "../../LegacyPage";
 
 const toolPages = new Set([
   "audio-trimmer",
+  "developer-toolbox",
   "excel-to-pdf",
   "image-base64",
   "image-compressor",
