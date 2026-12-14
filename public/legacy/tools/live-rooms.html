@@ -417,7 +417,10 @@
             <h2 id="roomHeading">Conversation</h2>
             <div class="live-members" id="memberCount">Connecting…</div>
           </div>
-          <button class="small-btn" id="leaveRoom">Leave room</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="small-btn" id="changeRoomUrl" type="button" hidden>Change room URL</button>
+            <button class="small-btn" id="leaveRoom">Leave room</button>
+          </div>
         </div>
         <div class="live-share">
           <code id="shareUrl"></code
@@ -510,6 +513,7 @@
         };
         const identityKey = (id) => "snaptalk:identity:" + id;
         const proofKey = (id) => "snaptalk:room-proof:" + id;
+        const ownerKey = (id) => "snaptalk:room-owner:" + id;
         const peopleKey = (id) => "snaptalk:people:" + id;
         function makeId() {
           return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
@@ -579,6 +583,7 @@
           url.searchParams.set("room", id);
           history.replaceState({}, "", url);
           $("#shareUrl").textContent = url.href;
+          $("#changeRoomUrl").hidden = !sessionStorage.getItem(ownerKey(id));
           connect();
         }
         function addMessage(message) {
@@ -761,6 +766,7 @@
                     : "Could not create the room. Please try again."),
               );
             if (data.proof) sessionStorage.setItem(proofKey(id), data.proof);
+            if (data.ownerToken) sessionStorage.setItem(ownerKey(id), data.ownerToken);
             showRoom(id, n, clean($("#roomTitle").value));
           } catch (e) {
             feedback.textContent =
@@ -859,6 +865,49 @@
             .writeText($("#shareUrl").textContent)
             .then(() => ($("#copyRoom").textContent = "Copied!"))
             .catch(() => err("Could not copy link."));
+        $("#changeRoomUrl").onclick = async () => {
+          const ownerToken = sessionStorage.getItem(ownerKey(roomId));
+          if (!ownerToken) {
+            err("Only the room creator can change this URL. This room may have been created before URL editing was added.");
+            return;
+          }
+          const next = clean(prompt("Choose a new room URL (3–40 lowercase letters, numbers, hyphens or underscores):", roomId));
+          if (!next || next === roomId) return;
+          if (!/^[a-z0-9_-]{3,40}$/.test(next)) {
+            err("Use 3–40 lowercase letters, numbers, hyphens or underscores.");
+            return;
+          }
+          const button = $("#changeRoomUrl");
+          button.disabled = true;
+          button.textContent = "Changing…";
+          try {
+            const oldRoom = roomId;
+            const response = await fetch("/api/snaptalk/rooms/rename", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ currentRoom: oldRoom, newRoom: next, ownerToken }),
+              cache: "no-store"
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not change the room URL.");
+            const title = $("#roomHeading").textContent;
+            sessionStorage.removeItem(ownerKey(oldRoom));
+            sessionStorage.setItem(ownerKey(next), ownerToken);
+            sessionStorage.removeItem(proofKey(oldRoom));
+            if (result.proof) sessionStorage.setItem(proofKey(next), result.proof);
+            if (client) client.close();
+            client = null;
+            channel = null;
+            roomId = next;
+            showRoom(next, displayName, title);
+            err("Room URL updated. Share your new invite link; the old link will no longer work for new joins.");
+          } catch (error) {
+            err(error.message || "Could not change the room URL.");
+          } finally {
+            button.disabled = false;
+            button.textContent = "Change room URL";
+          }
+        };
         $("#leaveRoom").onclick = () => {
           if (client) client.close();
           location.href = "/tools/live-rooms";
