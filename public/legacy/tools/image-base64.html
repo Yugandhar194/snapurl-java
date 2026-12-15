@@ -233,6 +233,18 @@
         min-height: 20px;
         margin: 12px 0 0;
       }
+      .b64-drop{border:1px dashed rgba(145,157,205,.55);border-radius:16px;padding:18px;text-align:center;background:rgba(8,12,25,.35);margin:12px 0;cursor:pointer}
+      .b64-drop.dragover{border-color:#7f8cff;background:rgba(127,140,255,.12)}
+      .b64-file-list,.b64-output-list{display:grid;gap:10px;margin:12px 0}
+      .b64-file-row{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid rgba(145,157,205,.2);border-radius:12px;background:rgba(8,12,25,.25)}
+      .b64-file-row .meta{min-width:0;flex:1}.b64-file-row small,.b64-muted{display:block;color:var(--muted);font-size:13px}
+      .b64-file-row button,.b64-batch-actions button{border:1px solid rgba(145,157,205,.28);background:transparent;color:var(--text);border-radius:9px;padding:8px 12px;cursor:pointer}
+      .b64-output-card{border:1px solid rgba(145,157,205,.22);border-radius:14px;padding:14px;background:rgba(8,12,25,.28);min-width:0}
+      .b64-output-card textarea{min-height:110px;font-size:12px}
+      .b64-output-head,.b64-batch-actions,.b64-metrics{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+      .b64-metrics{justify-content:flex-start;color:var(--muted);font-size:12px;margin-top:8px}
+      .b64-batch-actions{justify-content:flex-start;margin:12px 0}
+      .b64-batch-actions button:disabled{opacity:.45;cursor:not-allowed}
       @media (max-width: 760px) {
         .b64-wrap {
           width: min(100% - 28px, 560px);
@@ -274,25 +286,17 @@
         <section class="b64-panel">
           <h2>Image → Base64 Encoder</h2>
           <p class="section-sub">Choose PNG, JPG, JPEG, WebP or GIF.</p>
-          <input
-            id="encodeFile"
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-          /><img
-            id="encodePreview"
-            class="b64-preview"
-            hidden
-            alt="Selected image preview"
-          /><textarea
-            id="encoded"
-            readonly
-            placeholder="Your Base64 data URL appears here…"
-          ></textarea>
-          <div class="b64-actions">
-            <button class="primary-btn" id="encodeBtn">Convert to Base64</button
-            ><button class="small-btn" id="copyEncoded">Copy output</button>
+          <input id="encodeFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
+          <div class="b64-drop" id="encodeDrop" tabindex="0" role="button"><strong>＋ Add multiple images</strong><div class="b64-muted">Click to browse or drag &amp; drop · PNG, JPG, WebP, GIF · Up to 30 images</div></div>
+          <div class="b64-batch-actions">
+            <button class="small-btn" id="encodeBtn" type="button">Convert selected images</button>
+            <button class="small-btn" id="clearEncode" type="button">Clear all</button>
+            <button class="small-btn" id="copyAllEncoded" type="button" disabled>Copy all Base64</button>
+            <button class="small-btn" id="downloadAllEncoded" type="button" disabled>Download results (.json)</button>
           </div>
-          <p class="b64-status" id="encodeStatus"></p>
+          <div class="b64-file-list" id="encodeFileList"><p class="b64-muted">No images selected yet.</p></div>
+          <div class="b64-output-list" id="encodedResults"></div>
+          <p class="b64-status" id="encodeStatus" aria-live="polite"></p>
         </section>
         <section class="b64-panel">
           <h2>Base64 → Image Decoder</h2>
@@ -324,31 +328,44 @@
         const $ = (s) => document.querySelector(s);
         let decodedUrl = "",
           decodedType = "image/png";
-        $("#encodeBtn").onclick = () => {
-          const f = $("#encodeFile").files[0];
-          if (!f) {
-            $("#encodeStatus").textContent = "Choose an image first.";
-            return;
-          }
-          if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) {
-            $("#encodeStatus").textContent = "Unsupported image type.";
-            return;
-          }
-          const r = new FileReader();
-          r.onload = () => {
-            $("#encoded").value = r.result;
-            $("#encodePreview").src = r.result;
-            $("#encodePreview").hidden = false;
-            $("#encodeStatus").textContent = "Image encoded successfully.";
-          };
-          r.onerror = () =>
-            ($("#encodeStatus").textContent = "Could not read this image.");
-          r.readAsDataURL(f);
+        const selectedImages = [];
+        const encodedItems = [];
+        const MAX_IMAGES = 30;
+        const bytes = n => n < 1024 ? n+" B" : n < 1048576 ? (n/1024).toFixed(1)+" KB" : (n/1048576).toFixed(2)+" MB";
+        const safe = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        const renderFiles = () => {
+          $("#encodeFileList").innerHTML = selectedImages.length ? selectedImages.map((f,i)=>'<div class="b64-file-row"><div class="meta"><strong>'+safe(f.name)+'</strong><small>'+bytes(f.size)+' · '+safe(f.type)+'</small></div><button type="button" data-remove="'+i+'">Remove</button></div>').join("") : '<p class="b64-muted">No images selected yet.</p>';
+          $("#encodeBtn").disabled = !selectedImages.length;
         };
-        $("#copyEncoded").onclick = () =>
-          navigator.clipboard
-            .writeText($("#encoded").value)
-            .then(() => ($("#encodeStatus").textContent = "Copied!"));
+        const addFiles = files => {
+          const all=Array.from(files||[]), valid=all.filter(f=>/^image\/(png|jpeg|webp|gif)$/.test(f.type));
+          const unique=valid.filter(f=>!selectedImages.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified));
+          const room=MAX_IMAGES-selectedImages.length;selectedImages.push(...unique.slice(0,room));renderFiles();
+          $("#encodeStatus").textContent=(unique.length?unique.length+" image(s) added. ":"")+(all.length-valid.length?"Unsupported files skipped. ":"")+(unique.length>room?"Maximum is 30 images.":"");
+        };
+        $("#encodeFile").onchange=e=>{addFiles(e.target.files);e.target.value="";};
+        $("#encodeDrop").onclick=()=>$("#encodeFile").click();
+        $("#encodeDrop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#encodeFile").click();}};
+        ["dragenter","dragover"].forEach(t=>$("#encodeDrop").addEventListener(t,e=>{e.preventDefault();$("#encodeDrop").classList.add("dragover");}));
+        ["dragleave","drop"].forEach(t=>$("#encodeDrop").addEventListener(t,e=>{e.preventDefault();$("#encodeDrop").classList.remove("dragover");}));
+        $("#encodeDrop").addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+        $("#encodeFileList").addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(b){selectedImages.splice(Number(b.dataset.remove),1);renderFiles();}});
+        const batchState=()=>{const ok=encodedItems.length>0;$("#copyAllEncoded").disabled=!ok;$("#downloadAllEncoded").disabled=!ok;};
+        $("#clearEncode").onclick=()=>{selectedImages.length=0;encodedItems.length=0;$("#encodedResults").innerHTML="";$("#encodeStatus").textContent="Selection and results cleared.";renderFiles();batchState();};
+        $("#encodeBtn").onclick=async()=>{
+          if(!selectedImages.length){$("#encodeStatus").textContent="Choose one or more images first.";return;}
+          $("#encodeBtn").disabled=true;$("#encodeStatus").textContent="Encoding images…";encodedItems.length=0;const cards=[];
+          for(const file of selectedImages){try{
+            const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error("Read failed"));r.readAsDataURL(file);});
+            const item={name:file.name,type:file.type,size:file.size,dataUrl:data};encodedItems.push(item);const i=encodedItems.length-1;
+            cards.push('<article class="b64-output-card"><div class="b64-output-head"><strong>'+safe(file.name)+'</strong><button class="small-btn" type="button" data-copy="'+i+'">Copy Base64</button></div><div class="b64-metrics"><span>'+safe(file.type)+'</span><span>Original '+bytes(file.size)+'</span><span>Base64 '+bytes(data.length)+'</span></div><textarea readonly>'+data+'</textarea></article>');
+          }catch{cards.push('<article class="b64-output-card"><strong>'+safe(file.name)+'</strong><p class="b64-status">Could not read this image.</p></article>');}}
+          $("#encodedResults").innerHTML=cards.join("");$("#encodeStatus").textContent=encodedItems.length+" of "+selectedImages.length+" image(s) encoded.";$("#encodeBtn").disabled=false;batchState();
+        };
+        $("#encodedResults").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const item=encodedItems[Number(b.dataset.copy)];try{await navigator.clipboard.writeText(item.dataUrl);$("#encodeStatus").textContent="Copied "+item.name+" Base64.";}catch{$("#encodeStatus").textContent="Clipboard unavailable; copy from the output field."; }});
+        $("#copyAllEncoded").onclick=async()=>{try{await navigator.clipboard.writeText(encodedItems.map(x=>"// "+x.name+"\n"+x.dataUrl).join("\n\n"));$("#encodeStatus").textContent="All Base64 outputs copied.";}catch{$("#encodeStatus").textContent="Clipboard unavailable.";}};
+        $("#downloadAllEncoded").onclick=()=>{const blob=new Blob([JSON.stringify(encodedItems,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="snapurl-image-base64-results.json";a.click();URL.revokeObjectURL(url);};
+        renderFiles();
         $("#decodeBtn").onclick = () => {
           try {
             if (decodedUrl) {
