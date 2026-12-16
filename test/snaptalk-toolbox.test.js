@@ -34,6 +34,10 @@ test("SnapTalk room expiry is selected, enforced and reflected in Ably token lif
   assert.match(token, /tokenTtl = Math\.min/);
   assert.match(token, /await del\(roomPath/);
   assert.match(page, /expireRoomLocally/);
+  const base64 = fs.readFileSync(path.join(root, "public/legacy/tools/image-base64.html"), "utf8");
+  assert.match(base64, /b64-spinner/);
+  assert.match(base64, /Copying…/);
+  assert.match(base64, /Copied!/);
 });
 
 test("developer toolbox route and homepage discovery are wired", () => {
