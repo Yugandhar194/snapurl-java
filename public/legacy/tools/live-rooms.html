@@ -44,7 +44,8 @@
         color: var(--text-dim);
         font-weight: 700;
       }
-      .live-field input {
+      .live-field input,
+      .live-field select {
         width: 100%;
         padding: 13px;
         border: 1px solid var(--border);
@@ -358,6 +359,16 @@
               >Anyone joining this room must enter this passcode.</span
             >
           </div>
+          <div class="live-field">
+            <label for="roomExpiry">Room link lifetime</label>
+            <select id="roomExpiry">
+              <option value="0">Never expires</option>
+              <option value="1">1 day</option>
+              <option value="7" selected>7 days</option>
+              <option value="30">30 days</option>
+            </select>
+            <span class="live-note">After expiry, the invite link stops working and connected chats are closed.</span>
+          </div>
           <button id="createRoom" type="button" class="primary-btn">
             Create SnapTalk room →
           </button>
@@ -426,6 +437,7 @@
           <code id="shareUrl"></code
           ><button class="small-btn" id="copyRoom">Copy invite link</button
           ><span class="live-status" id="connectionStatus">Connecting…</span>
+          <span class="live-status" id="roomExpiryStatus"></span>
         </div>
         <div class="live-chat" id="messages" aria-live="polite">
           <div class="live-empty">Joining the room…</div>
@@ -501,6 +513,8 @@
           roomId = "",
           displayName = "",
           participantId = "",
+          roomExpiresAt = null,
+          expiryTimer = null,
           typingTimer = null;
         const err = (m) => ($("#liveError").textContent = m);
         const clean = (s) => String(s || "").trim();
@@ -571,9 +585,34 @@
             (people.length === 1 ? "" : "s") +
             " online";
         }
-        function showRoom(id, name, title) {
+        function expireRoomLocally() {
+          if (client) client.close();
+          client = null;
+          channel = null;
+          if (expiryTimer) clearTimeout(expiryTimer);
+          expiryTimer = null;
+          $("#messages").innerHTML = '<div class="live-empty">This SnapTalk room has expired. Its chat is no longer available.</div>';
+          $("#messageInput").disabled = true;
+          $("#sendForm").querySelector("button").disabled = true;
+          $("#typingStatus").textContent = "";
+          $("#connectionStatus").textContent = "Room expired";
+          err("This invite link has expired. Create a new room to continue chatting.");
+        }
+        function scheduleRoomExpiry() {
+          if (!roomExpiresAt) return;
+          const remaining = roomExpiresAt - Date.now();
+          if (remaining <= 0) {
+            expireRoomLocally();
+            return;
+          }
+          expiryTimer = setTimeout(scheduleRoomExpiry, Math.min(remaining, 2147483647));
+        }
+        function showRoom(id, name, title, expiresAt = null) {
           roomId = id;
           displayName = name;
+          roomExpiresAt = expiresAt ? Number(expiresAt) : null;
+          if (expiryTimer) clearTimeout(expiryTimer);
+          expiryTimer = null;
           getIdentity(id, name);
           $("#lobby").style.display = "none";
           $("#room").classList.add("active");
@@ -584,6 +623,13 @@
           history.replaceState({}, "", url);
           $("#shareUrl").textContent = url.href;
           $("#changeRoomUrl").hidden = !sessionStorage.getItem(ownerKey(id));
+          $("#roomExpiryStatus").textContent = roomExpiresAt
+            ? "Expires " + new Date(roomExpiresAt).toLocaleString()
+            : "Never expires";
+          scheduleRoomExpiry();
+          if (roomExpiresAt && roomExpiresAt <= Date.now()) return;
+          $("#messageInput").disabled = false;
+          $("#sendForm").querySelector("button").disabled = false;
           connect();
         }
         function addMessage(message) {
@@ -710,7 +756,7 @@
             $("#connectionStatus").textContent = "Not connected";
           }
         }
-        function enterRoom(name, code, title) {
+        function enterRoom(name, code, title, expiresAt = null) {
           const id = roomFrom(code);
           if (!name) {
             err("Enter your display name.");
@@ -723,7 +769,7 @@
             return false;
           }
           err("");
-          showRoom(id, name, title);
+          showRoom(id, name, title, expiresAt);
           return true;
         }
         $("#createRoom").onclick = async () => {
@@ -744,14 +790,15 @@
             return;
           }
           const id = custom || makeId(),
-            passcode = $("#createPasscode").value;
+            passcode = $("#createPasscode").value,
+            expiresInDays = Number($("#roomExpiry").value);
           button.disabled = true;
           button.textContent = "Creating room…";
           try {
             const response = await fetch("/api/snaptalk/rooms", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ room: id, passcode }),
+              body: JSON.stringify({ room: id, passcode, expiresInDays }),
               cache: "no-store",
             });
             let data = {};
@@ -767,7 +814,7 @@
               );
             if (data.proof) sessionStorage.setItem(proofKey(id), data.proof);
             if (data.ownerToken) sessionStorage.setItem(ownerKey(id), data.ownerToken);
-            showRoom(id, n, clean($("#roomTitle").value));
+            showRoom(id, n, clean($("#roomTitle").value), data.expiresAt);
           } catch (e) {
             feedback.textContent =
               e?.message || "Room creation failed. Please try again.";
@@ -811,7 +858,7 @@
             if (result.proof)
               sessionStorage.setItem(proofKey(id), result.proof);
             else sessionStorage.removeItem(proofKey(id));
-            enterRoom(name, id, "SnapTalk conversation");
+            enterRoom(name, id, "SnapTalk conversation", result.expiresAt);
           } catch (e) {
             feedback.textContent =
               e?.message || "Could not verify room access.";
@@ -899,7 +946,7 @@
             client = null;
             channel = null;
             roomId = next;
-            showRoom(next, displayName, title);
+            showRoom(next, displayName, title, roomExpiresAt);
             err("Room URL updated. Share your new invite link; the old link will no longer work for new joins.");
           } catch (error) {
             err(error.message || "Could not change the room URL.");
@@ -965,7 +1012,7 @@
                 sessionStorage.setItem(proofKey(existing), result.proof);
               $("#inviteJoinModal").hidden = true;
               document.body.style.overflow = "";
-              enterRoom(name, existing, "SnapTalk conversation");
+              enterRoom(name, existing, "SnapTalk conversation", result.expiresAt);
             } catch (e) {
               $("#inviteJoinError").textContent = e.message;
               $("#inviteJoinPasscode").focus();
