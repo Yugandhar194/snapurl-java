@@ -29,6 +29,10 @@ export async function POST(request) {
     const oldBlob = await get("snaptalk-rooms/" + currentRoom + ".json", { access: "private", useCache: false });
     if (!oldBlob || oldBlob.statusCode !== 200) return Response.json({ error: "The current room could not be found." }, { status: 404, headers });
     const record = JSON.parse(await new Response(oldBlob.stream).text());
+    if (record.expiresAt && Number(record.expiresAt) <= Date.now()) {
+      await del("snaptalk-rooms/" + currentRoom + ".json", { access: "private" });
+      return Response.json({ error: "This SnapTalk room has expired and can no longer be renamed." }, { status: 410, headers });
+    }
     const suppliedHash = createHash("sha256").update(ownerToken).digest("hex");
     if (!record.ownerTokenHash || !safeEqualHex(suppliedHash, record.ownerTokenHash)) {
       return Response.json({ error: "You don't have permission to change this room URL. Only its creator can rename it." }, { status: 403, headers });
@@ -50,7 +54,7 @@ export async function POST(request) {
     const proof = updated.passcodeHash && process.env.ABLY_API_KEY
       ? newRoom + "." + expiry + "." + createHmac("sha256", process.env.ABLY_API_KEY).update(newRoom + ":" + expiry).digest("hex")
       : null;
-    return Response.json({ ok: true, room: newRoom, proof }, { headers });
+    return Response.json({ ok: true, room: newRoom, proof, expiresAt: updated.expiresAt ?? null }, { headers });
   } catch (error) {
     console.error("SnapTalk room rename failed", error);
     return Response.json({ error: "Could not change this room URL right now." }, { status: 503, headers });
