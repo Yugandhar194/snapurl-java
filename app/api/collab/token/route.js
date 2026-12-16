@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
-import { get } from "@vercel/blob";
+import { del, get } from "@vercel/blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,11 +20,21 @@ export async function GET(request) {
   if (!/^[A-Za-z0-9_-]{3,40}$/.test(room)) return NextResponse.json({ error: "A valid room ID is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(clientId)) return NextResponse.json({ error: "Invalid client identity." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   const proof = url.searchParams.get("proof") || "";
+  let tokenTtl = 3600000;
   try {
-    const roomBlob = await get("snaptalk-rooms/" + room + ".json", { access: "private", useCache: false });
+    const roomPath = "snaptalk-rooms/" + room + ".json";
+    const roomBlob = await get(roomPath, { access: "private", useCache: false });
     if (!roomBlob || roomBlob.statusCode !== 200) return NextResponse.json({ error: "This SnapTalk room does not exist or is no longer available." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     if (roomBlob?.statusCode === 200) {
       const roomRecord = JSON.parse(await new Response(roomBlob.stream).text());
+      if (roomRecord.expiresAt) {
+        const expiresAt = Number(roomRecord.expiresAt);
+        if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+          await del(roomPath, { access: "private" });
+          return NextResponse.json({ error: "This SnapTalk room has expired. Its invite link is no longer accessible." }, { status: 410, headers: { "Cache-Control": "no-store" } });
+        }
+        tokenTtl = Math.min(tokenTtl, expiresAt - Date.now());
+      }
       if (roomRecord.passcodeHash) {
         const [proofRoom, expiryText, signature] = proof.split(".");
         const expiry = Number(expiryText);
@@ -50,7 +60,7 @@ export async function GET(request) {
         Authorization: "Basic " + Buffer.from(key).toString("base64"),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ keyName: key.split(":")[0], clientId, capability, ttl: 3600000, timestamp: Date.now(), nonce: randomBytes(16).toString("hex") }),
+      body: JSON.stringify({ keyName: key.split(":")[0], clientId, capability, ttl: tokenTtl, timestamp: Date.now(), nonce: randomBytes(16).toString("hex") }),
       cache: "no-store",
     });
     const responseText = await response.text();

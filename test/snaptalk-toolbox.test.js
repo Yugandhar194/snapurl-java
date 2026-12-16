@@ -18,6 +18,28 @@ test("SnapTalk room rename is creator-token protected", () => {
   assert.match(page, /api\/snaptalk\/rooms\/rename/);
 });
 
+test("SnapTalk room expiry is selected, enforced and reflected in Ably token lifetime", () => {
+  const create = fs.readFileSync(path.join(root, "app/api/snaptalk/rooms/route.js"), "utf8");
+  const verify = fs.readFileSync(path.join(root, "app/api/snaptalk/rooms/verify/route.js"), "utf8");
+  const token = fs.readFileSync(path.join(root, "app/api/collab/token/route.js"), "utf8");
+  const page = fs.readFileSync(path.join(root, "public/legacy/tools/live-rooms.html"), "utf8");
+  assert.match(page, /id="roomExpiry"/);
+  assert.match(page, /value="1">1 day/);
+  assert.match(page, /value="7" selected>7 days/);
+  assert.match(page, /value="30">30 days/);
+  assert.match(page, /Never expires/);
+  assert.match(create, /expiresAt/);
+  assert.match(verify, /status: 410/);
+  assert.match(verify, /await del\(path/);
+  assert.match(token, /tokenTtl = Math\.min/);
+  assert.match(token, /await del\(roomPath/);
+  assert.match(page, /expireRoomLocally/);
+  const base64 = fs.readFileSync(path.join(root, "public/legacy/tools/image-base64.html"), "utf8");
+  assert.match(base64, /b64-spinner/);
+  assert.match(base64, /Copying…/);
+  assert.match(base64, /Copied!/);
+});
+
 test("developer toolbox route and homepage discovery are wired", () => {
   const routes = fs.readFileSync(path.join(root, "app/tools/[slug]/page.js"), "utf8");
   const home = fs.readFileSync(path.join(root, "public/legacy/index.html"), "utf8");
