@@ -54,3 +54,18 @@ test("developer toolbox route and homepage discovery are wired", () => {
   assert.match(toolbox, /Mermaid Diagram Studio/);
   assert.match(toolbox, /Mock API Data Generator/);
 });
+
+
+test("SnapTalk messages support sender-only delete and latest-message edit within three minutes", () => {
+  const page = fs.readFileSync(path.join(root, "public/legacy/tools/live-rooms.html"), "utf8");
+  assert.match(page, /message-edit/);
+  assert.match(page, /message-delete/);
+  assert.match(page, /EDIT_WINDOW_MS = 3 \* 60 \* 1000/);
+  assert.match(page, /latestMessageBySender\.get\(senderId\) !== record\.id/);
+  assert.match(page, /record\.senderId !== senderId/);
+  assert.match(page, /This message has been deleted/);
+  assert.match(page, /\(edited\)/);
+  assert.match(page, /Edit message/);
+  assert.match(page, /Delete message/);
+  assert.match(page, /setTimeout\(\(\) => \{ if \(messageRecords\.get\(record\.id\) === record\) renderMessageRecord\(record\); \}/);
+});
