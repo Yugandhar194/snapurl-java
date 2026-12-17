@@ -719,7 +719,7 @@
           const edit = item.querySelector(".live-msg-edit");
           const remove = item.querySelector(".live-msg-delete");
           const isMine = record.senderId === participantId;
-          item.querySelector(".live-msg-actions").style.display = isMine && !record.deleted ? "flex" : "none";
+          item.querySelector(".live-msg-actions").style.display = isMine && !record.deleted && item.classList.contains("actions-open") ? "flex" : "none";
           edit.hidden = !messageCanBeEdited(record);
           remove.hidden = !isMine || record.deleted;
           const empty = box.querySelector(".live-empty");
@@ -735,6 +735,8 @@
             text: String(message.text || ""), createdAt, edited: false, deleted: false, element: null };
           messageRecords.set(record.id, record);
           latestMessageBySender.set(senderId, record.id);
+          const editRemaining = Math.max(0, record.createdAt + EDIT_WINDOW_MS - Date.now());
+          setTimeout(() => { if (messageRecords.get(record.id) === record) renderMessageRecord(record); }, editRemaining + 20);
           renderMessageRecord(record);
         }
         function applyMessageEdit(envelope) {
