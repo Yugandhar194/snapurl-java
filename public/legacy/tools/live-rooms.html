@@ -677,8 +677,11 @@
             actions.append(edit, remove); item.append(who, body, actions);
             item.addEventListener("click", (event) => {
               if (event.target.closest("button")) return;
-              if (record.senderId === participantId && !record.deleted)
+              if (record.senderId === participantId && !record.deleted) {
                 item.classList.toggle("actions-open");
+                item.querySelector(".live-msg-actions").style.display =
+                  item.classList.contains("actions-open") ? "flex" : "none";
+              }
             });
             edit.addEventListener("click", async (event) => {
               event.stopPropagation();
