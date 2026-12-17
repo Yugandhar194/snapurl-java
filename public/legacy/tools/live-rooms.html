@@ -291,6 +291,15 @@
       .invite-modal-card .primary-btn {
         width: 100%;
       }
+      .live-msg{position:relative}
+      .live-msg .live-msg-actions{display:none;gap:6px;margin:7px 0 0}
+      .live-msg.actions-open .live-msg-actions{display:flex}
+      .live-msg-actions button{width:30px;height:28px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-dim);font-size:14px;cursor:pointer}
+      .live-msg-actions button:hover{border-color:var(--brand);color:var(--text)}
+      .live-msg-actions button:disabled{opacity:.4;cursor:not-allowed}
+      .live-msg .live-edited{display:inline-block;margin-left:5px;color:var(--text-faint);font-size:11px;font-weight:500}
+      .live-msg.is-deleted p{font-style:italic;color:var(--text-dim)!important}
+      .live-msg.is-deleted .live-msg-actions{display:none!important}
     </style>
   </head>
   <body>
@@ -632,25 +641,116 @@
           $("#sendForm").querySelector("button").disabled = false;
           connect();
         }
-        function addMessage(message) {
+        const messageRecords = new Map();
+        const latestMessageBySender = new Map();
+        const EDIT_WINDOW_MS = 3 * 60 * 1000;
+        function messageCanBeEdited(record) {
+          return !!record && !record.deleted &&
+            latestMessageBySender.get(record.senderId) === record.id &&
+            Date.now() - record.createdAt <= EDIT_WINDOW_MS;
+        }
+        function renderMessageRecord(record) {
           const box = $("#messages");
-          if (box.querySelector(".live-empty")) box.innerHTML = "";
-          const item = document.createElement("div");
-          item.className =
-            "live-msg tone-" +
-            toneFor(message.clientId || message.name || "guest");
-          const who = document.createElement("strong");
-          who.textContent = message.name || "Guest";
-          const time = document.createElement("span");
-          time.className = "live-time";
-          time.textContent =
-            " · " + new Date(message.time || Date.now()).toLocaleTimeString();
-          const body = document.createElement("p");
-          body.textContent = message.text || "";
-          who.append(time);
-          item.append(who, body);
-          box.append(item);
+          let item = record.element;
+          if (!item) {
+            item = document.createElement("div");
+            item.className = "live-msg tone-" + toneFor(record.senderId);
+            record.element = item;
+            const who = document.createElement("strong");
+            who.className = "live-msg-author";
+            who.textContent = record.name || "Guest";
+            const time = document.createElement("span");
+            time.className = "live-time";
+            time.textContent = " · " + new Date(record.createdAt).toLocaleTimeString();
+            who.append(time);
+            const body = document.createElement("p");
+            body.className = "live-msg-body";
+            const actions = document.createElement("div");
+            actions.className = "live-msg-actions";
+            actions.setAttribute("aria-label", "Message actions");
+            const edit = document.createElement("button");
+            edit.type = "button"; edit.textContent = "✎"; edit.title = "Edit message";
+            edit.setAttribute("aria-label", "Edit message"); edit.className = "live-msg-edit";
+            const remove = document.createElement("button");
+            remove.type = "button"; remove.textContent = "⌫"; remove.title = "Delete message";
+            remove.setAttribute("aria-label", "Delete message"); remove.className = "live-msg-delete";
+            actions.append(edit, remove); item.append(who, body, actions);
+            item.addEventListener("click", (event) => {
+              if (event.target.closest("button")) return;
+              if (record.senderId === participantId && !record.deleted)
+                item.classList.toggle("actions-open");
+            });
+            edit.addEventListener("click", async (event) => {
+              event.stopPropagation();
+              if (!messageCanBeEdited(record)) return;
+              const next = prompt("Edit your message:", record.text);
+              if (next === null) return;
+              const updatedText = clean(next);
+              if (!updatedText || updatedText === record.text) return;
+              if (!messageCanBeEdited(record)) { item.classList.remove("actions-open"); return; }
+              try {
+                await channel.publish("message-edit", { targetId: record.id, text: updatedText });
+                item.classList.remove("actions-open");
+              } catch (error) {
+                err("Message could not be edited: " + (error?.message || "connection unavailable"));
+              }
+            });
+            remove.addEventListener("click", async (event) => {
+              event.stopPropagation();
+              if (record.senderId !== participantId || record.deleted) return;
+              if (!confirm("Delete this message for everyone?")) return;
+              try {
+                await channel.publish("message-delete", { targetId: record.id });
+                item.classList.remove("actions-open");
+              } catch (error) {
+                err("Message could not be deleted: " + (error?.message || "connection unavailable"));
+              }
+            });
+            box.append(item);
+          }
+          item.classList.toggle("is-deleted", !!record.deleted);
+          item.querySelector(".live-msg-body").textContent =
+            record.deleted ? "This message has been deleted" : record.text;
+          let edited = item.querySelector(".live-edited");
+          if (record.edited && !record.deleted) {
+            if (!edited) { edited = document.createElement("span"); edited.className = "live-edited"; item.querySelector(".live-msg-author").append(edited); }
+            edited.textContent = "(edited)";
+          } else if (edited) edited.remove();
+          const edit = item.querySelector(".live-msg-edit");
+          const remove = item.querySelector(".live-msg-delete");
+          const isMine = record.senderId === participantId;
+          item.querySelector(".live-msg-actions").style.display = isMine && !record.deleted ? "flex" : "none";
+          edit.hidden = !messageCanBeEdited(record);
+          remove.hidden = !isMine || record.deleted;
+          const empty = box.querySelector(".live-empty");
+          if (empty) empty.remove();
           box.scrollTop = box.scrollHeight;
+        }
+        function addMessage(envelope) {
+          const message = envelope?.data || {};
+          const senderId = envelope?.clientId || "";
+          if (!senderId || !message.id || messageRecords.has(message.id)) return;
+          const createdAt = Number(envelope.timestamp || message.time || Date.now());
+          const record = { id: String(message.id), senderId, name: String(message.name || "Guest"),
+            text: String(message.text || ""), createdAt, edited: false, deleted: false, element: null };
+          messageRecords.set(record.id, record);
+          latestMessageBySender.set(senderId, record.id);
+          renderMessageRecord(record);
+        }
+        function applyMessageEdit(envelope) {
+          const event = envelope?.data || {}, senderId = envelope?.clientId || "";
+          const record = messageRecords.get(String(event.targetId || ""));
+          if (!record || !senderId || record.senderId !== senderId ||
+              latestMessageBySender.get(senderId) !== record.id || record.deleted ||
+              Date.now() - record.createdAt > EDIT_WINDOW_MS ||
+              typeof event.text !== "string" || !event.text.trim() || event.text.length > 2000) return;
+          record.text = event.text.trim(); record.edited = true; renderMessageRecord(record);
+        }
+        function applyMessageDelete(envelope) {
+          const event = envelope?.data || {}, senderId = envelope?.clientId || "";
+          const record = messageRecords.get(String(event.targetId || ""));
+          if (!record || !senderId || record.senderId !== senderId || record.deleted) return;
+          record.deleted = true; renderMessageRecord(record);
         }
         function addPresenceEvent(event) {
           const action = event?.action;
@@ -722,7 +822,9 @@
               () => ($("#connectionStatus").textContent = "Reconnecting…"),
             );
             channel = client.channels.get("snapurl-room:" + roomId);
-            await channel.subscribe("chat", (m) => addMessage(m.data));
+            await channel.subscribe("chat", addMessage);
+            await channel.subscribe("message-edit", applyMessageEdit);
+            await channel.subscribe("message-delete", applyMessageDelete);
             await channel.presence.enter({ name: displayName });
             const refreshPeople = () =>
               channel.presence
@@ -880,7 +982,7 @@
           }
           try {
             await channel.publish("chat", {
-              clientId: participantId,
+              id: makeId(),
               name: displayName,
               text,
               time: Date.now(),
