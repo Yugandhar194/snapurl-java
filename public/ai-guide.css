@@ -28,6 +28,7 @@
 .ai-guide-message a{color:var(--brand-strong);font-weight:800}
 .ai-guide-message-user a{color:#fff}
 .ai-guide-sources{display:block;margin-top:7px;font-size:10px;opacity:.78}
+.ai-guide-generated-image{display:block;width:100%;max-height:320px;object-fit:contain;margin-top:10px;border-radius:10px;background:#fff}
 .ai-guide-chips{display:flex;gap:7px;padding:0 14px 10px;overflow-x:auto}
 .ai-guide-chips button{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;padding:7px 9px;background:var(--surface);color:var(--text-dim);font-size:10px}
 .ai-guide-chips button:hover{border-color:var(--brand);color:var(--brand-strong)}

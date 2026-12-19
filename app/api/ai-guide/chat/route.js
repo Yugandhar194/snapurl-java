@@ -1,8 +1,18 @@
-import { findFaq, retrieveChunks, callOpenAi, syncKnowledgeBase, trackUnanswered, noStore } from "../knowledge";
+import { findFaq, retrieveChunks, callOpenAi, generateImage, syncKnowledgeBase, trackUnanswered, noStore } from "../knowledge";
 import { readKnowledgeIndex } from "../storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const imageIntent = /\b(generate|create|draw|make|produce)\b.*\b(image|picture|photo|illustration|logo|poster|art)\b|\b(image|picture|photo|illustration|logo|poster|art)\b.*\b(of|showing|for)\b/i;
+
+function cleanGreetingAnswer(message) {
+  const normalized = String(message).toLowerCase().trim();
+  if (/^(hi|hey|hello|good (morning|afternoon|evening))[!. ]*$/.test(normalized)) {
+    return "Hello! What would you like to do? I can help with writing, analysis, code, data, explanations, or image generation.";
+  }
+  return null;
+}
 
 export async function POST(request) {
   let body;
@@ -33,6 +43,24 @@ export async function POST(request) {
     }, { headers: noStore });
   }
 
+  if (imageIntent.test(message)) {
+    const image = await generateImage(message);
+    if (!image) {
+      await trackUnanswered(message);
+      return Response.json({
+        answer: "Image generation is not available right now. Check that the AI provider is configured, or try again later.",
+        sources: [],
+        mode: "image-error",
+      }, { headers: noStore });
+    }
+    return Response.json({
+      answer: "Here is the generated image.",
+      image,
+      sources: [],
+      mode: "image",
+    }, { headers: noStore });
+  }
+
   let index = await readKnowledgeIndex();
   const syncedAt = index?.syncedAt ? Date.parse(index.syncedAt) : 0;
   const stale = !Number.isFinite(syncedAt) || !syncedAt || Date.now() - syncedAt > 6 * 60 * 60 * 1000;
@@ -46,9 +74,21 @@ export async function POST(request) {
 
   const chunks = retrieveChunks(index, message, 5);
   if (!chunks.length) {
+    const generalAnswer = await callOpenAi(message, [], pageContext);
+    if (generalAnswer) {
+      return Response.json({
+        answer: generalAnswer,
+        sources: [],
+        mode: "assistant",
+      }, { headers: noStore });
+    }
+    const greeting = cleanGreetingAnswer(message);
+    if (greeting) {
+      return Response.json({ answer: greeting, sources: [], mode: "greeting" }, { headers: noStore });
+    }
     await trackUnanswered(message);
     return Response.json({
-      answer: "I could not find a reliable answer in the indexed SnapURL information yet. Try asking about short links, secure file sharing, SnapTalk, Image2Link, QR codes, PDF tools, or image tools.",
+      answer: "The AI service is not configured yet. Add OPENAI_API_KEY to enable responses.",
       sources: [],
       mode: "unanswered",
     }, { headers: noStore });
@@ -56,34 +96,17 @@ export async function POST(request) {
 
   const aiAnswer = await callOpenAi(message, chunks, pageContext);
   if (!aiAnswer) {
-    const strongest = chunks[0];
-    const excerpt = strongest.text.replace(/\s+/g, " ").slice(0, 650);
     await trackUnanswered(message);
     return Response.json({
-      answer: "I found related information in the SnapURL repository, but the AI response service is not configured yet. Here is the closest reference:\n\n" +
-        excerpt + (excerpt.length >= 650 ? "…" : ""),
-      sources: [{
-        title: strongest.file,
-        url: strongest.file.startsWith("public/legacy/tools/")
-          ? "/" + strongest.file.replace("public/legacy/", "").replace(/\.html$/, "")
-          : strongest.file === "README.md"
-            ? "https://github.com/" + (index?.repository || "Yugandhar194/snapurl-java")
-            : "https://github.com/" + (index?.repository || "Yugandhar194/snapurl-java") +
-              "/blob/" + (index?.branch || "main") + "/" + strongest.file,
-      }],
+      answer: "The AI response service is not configured yet. Add OPENAI_API_KEY to enable responses.",
+      sources: [],
       mode: "retrieval",
     }, { headers: noStore });
   }
 
   return Response.json({
     answer: aiAnswer,
-    sources: chunks.map((chunk) => ({
-      title: chunk.file,
-      url: chunk.file === "README.md"
-        ? "https://github.com/" + (index?.repository || "Yugandhar194/snapurl-java")
-        : "https://github.com/" + (index?.repository || "Yugandhar194/snapurl-java") +
-          "/blob/" + (index?.branch || "main") + "/" + chunk.file,
-    })),
+    sources: [{ title: "SnapURL Help", url: "/" }],
     mode: "rag",
   }, { headers: noStore });
 }

@@ -48,7 +48,7 @@
     if (event.key === "Escape") setOpen(false);
   });
 
-  const appendMessage = (role, content, sources = []) => {
+  const appendMessage = (role, content, sources = [], image = null) => {
     const node = document.createElement("div");
     node.className = "ai-guide-message ai-guide-message-" + role;
     const sourceLinks = sources.slice(0, 3).map((source) => {
@@ -58,7 +58,22 @@
           escapeHtml(source.title || "View source") + "</a>"
         : "";
     }).filter(Boolean).join(" · ");
+    let imageMarkup = "";
+    if (image?.base64 && /^[A-Za-z0-9+/=\r\n]+$/.test(image.base64)) {
+      const mimeType = image.mimeType === "image/jpeg" ? "image/jpeg" : "image/png";
+      imageMarkup = '<img class="ai-guide-generated-image" alt="Generated result" src="data:' +
+        mimeType + ";base64," + image.base64.replace(/\s/g, "") + '" />';
+    } else if (image?.url) {
+      try {
+        const parsed = new URL(image.url);
+        if (parsed.protocol === "https:") {
+          imageMarkup = '<img class="ai-guide-generated-image" alt="Generated result" src="' +
+            escapeHtml(parsed.href) + '" />';
+        }
+      } catch {}
+    }
     node.innerHTML = "<p>" + escapeHtml(content).replace(/\n/g, "<br>") + "</p>" +
+      imageMarkup +
       (sourceLinks ? '<span class="ai-guide-sources">Sources: ' + sourceLinks + "</span>" : "");
     messages.appendChild(node);
     messages.scrollTop = messages.scrollHeight;
@@ -94,7 +109,7 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The guide is unavailable.");
       loading.remove();
-      appendMessage("assistant", data.answer, data.sources || []);
+      appendMessage("assistant", data.answer, data.sources || [], data.image || null);
     } catch (error) {
       loading.textContent = "I couldn’t answer that right now. " + (error.message || "Please try again.");
     } finally {

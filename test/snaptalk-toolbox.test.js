@@ -49,7 +49,7 @@ test("developer toolbox route and homepage discovery are wired", () => {
   assert.match(home, /toolbox-home\.js/);
   assert.match(homeScript, /Search 50\+ tools/);
   assert.match(homeScript, /Recently used/);
-  assert.match(toolbox, /JSON Formatter &amp; Validator/);
+  assert.match(toolbox, /JSON Formatter & Validator/);
   assert.match(toolbox, /HTTP \/ API Request Tester/);
   assert.match(toolbox, /Mermaid Diagram Studio/);
   assert.match(toolbox, /Mock API Data Generator/);
