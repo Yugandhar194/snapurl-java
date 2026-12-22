@@ -51,16 +51,25 @@ export async function POST(request) {
   if (!Number.isInteger(size) || size < 50 || size > 4000 || !Number.isInteger(overlap) || overlap < 0 || overlap >= size) {
     return Response.json({ error: "Chunk size must be 50–4000 words and overlap must be smaller than chunk size." }, { status: 400, headers: noStore });
   }
-  const pieces = strategy === "fixed" ? fixedChunks(text, size, overlap) : paragraphChunks(text, size, overlap);
   const metadata = body.metadata && typeof body.metadata === "object" ? body.metadata : {};
   const documentId = String(body.documentId || "doc_unknown").slice(0, 100);
   const source = String(metadata.fileName || "document").slice(0, 180);
-  const chunks = pieces.map((content, index) => ({
+  const pageSegments = Array.isArray(body.pages) && body.pages.length
+    ? body.pages.filter((page) => typeof page?.text === "string" && page.text.trim())
+        .map((page) => ({ page: Number(page.page) || null, text: page.text }))
+    : [{ page: null, text }];
+  const pieces = pageSegments.flatMap((segment) => {
+    const contents = strategy === "fixed"
+      ? fixedChunks(segment.text, size, overlap)
+      : paragraphChunks(segment.text, size, overlap);
+    return contents.map((content) => ({ content, page: segment.page }));
+  });
+  const chunks = pieces.map(({ content, page }, index) => ({
     document_id: documentId,
     chunk_id: documentId + "_chunk_" + String(index + 1).padStart(4, "0"),
     source, content,
     metadata: {
-      page: null, author: metadata.author || null,
+      page, author: metadata.author || null,
       file_type: metadata.mimeType || null,
       extension: metadata.extension || null,
       estimated_tokens: Math.ceil(content.length / 4),
