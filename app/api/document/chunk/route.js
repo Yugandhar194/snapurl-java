@@ -47,7 +47,7 @@ export async function POST(request) {
   if (text.length > 8_000_000) return Response.json({ error: "Chunking input exceeds 8 MB of text." }, { status: 413, headers: noStore });
   const strategy = body.strategy === "paragraph" ? "paragraph" : body.strategy === "fixed" ? "fixed" : null;
   if (!strategy) return Response.json({ error: "Semantic chunking is not enabled; choose fixed or paragraph chunking." }, { status: 422, headers: noStore });
-  const size = Number(body.chunkSize || 500), overlap = Number(body.overlap || 60);
+  const size = Number(body.chunkSize || 500), overlap = Number(body.overlap ?? 60);
   if (!Number.isInteger(size) || size < 50 || size > 4000 || !Number.isInteger(overlap) || overlap < 0 || overlap >= size) {
     return Response.json({ error: "Chunk size must be 50–4000 words and overlap must be smaller than chunk size." }, { status: 400, headers: noStore });
   }
