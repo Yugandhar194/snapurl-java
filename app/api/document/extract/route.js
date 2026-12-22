@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 const noStore = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const maxBytes = 25 * 1024 * 1024;
