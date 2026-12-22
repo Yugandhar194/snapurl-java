@@ -256,6 +256,7 @@ async def extract(file: UploadFile = File(...), authorization: str | None = Head
             tables = [{"rows": [[cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"])]
                                   for row in table.find_all("tr")]}
                       for table in soup.find_all("table")]
+            links = [{"text": anchor.get_text(" ", strip=True), "url": anchor.get("href")} for anchor in soup.find_all("a", href=True) if anchor.get("href", "").strip()]
             blocks = [{"type": "paragraph", "text": line.strip()}
                       for line in soup.get_text("\n").splitlines() if line.strip()]
             page_count = None
