@@ -1,0 +1,26 @@
+name: SnapURL CI
+on:
+  pull_request:
+  push:
+    branches: [main, feat/document-intelligence]
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+  document-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile services/document-worker/app.py
+      - run: docker build -t snapurl-document-worker services/document-worker
