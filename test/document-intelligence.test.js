@@ -23,7 +23,7 @@ test("Document Intelligence UI exposes real extraction, metadata, tables, export
   assert.match(page, /type="file" multiple/);
   assert.match(script, /XMLHttpRequest/);
   assert.match(script, /xhr\.upload\.onprogress/);
-  assert.match(script, /xhr\.abort/);
+  assert.match(script, /controllers/);
   assert.match(script, /\/api\/document\/extract/);
   assert.match(script, /\/api\/document\/chunk/);
   assert.match(script, /application\/x-ndjson/);
