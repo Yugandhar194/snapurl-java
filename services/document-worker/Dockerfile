@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TIKA_VERSION=3.2.3.0
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TIKA_VERSION=3.4.0
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-21-jre-headless tesseract-ocr tesseract-ocr-eng curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/document-worker
 RUN curl -fsSL "https://repo1.maven.org/maven2/org/apache/tika/tika-server-standard/${TIKA_VERSION}/tika-server-standard-${TIKA_VERSION}.jar" -o /opt/tika-server.jar
