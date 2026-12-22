@@ -48,7 +48,7 @@ ALLOWED_MIMES = {
     "image/tiff", "image/bmp", "image/webp", "image/gif", "text/html",
     "application/xhtml+xml", "application/xml", "text/xml", "application/json",
     "application/yaml", "text/yaml", "message/rfc822", "application/vnd.ms-outlook",
-    "application/octet-stream",
+    "application/x-tika-msoffice",
 }
 
 
@@ -80,6 +80,40 @@ def verify_archive(data: bytes):
                     raise HTTPException(413, "Archive compression ratio is too high.")
     except zipfile.BadZipFile:
         return
+
+
+def verify_signature(data: bytes, extension: str, mime: str):
+    signatures = {
+        ".pdf": data.startswith(b"%PDF-"),
+        ".png": data.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": data.startswith(b"\xff\xd8\xff"),
+        ".jpeg": data.startswith(b"\xff\xd8\xff"),
+        ".gif": data.startswith((b"GIF87a", b"GIF89a")),
+        ".bmp": data.startswith(b"BM"),
+        ".tif": data.startswith((b"II*\x00", b"MM\x00*")),
+        ".tiff": data.startswith((b"II*\x00", b"MM\x00*")),
+        ".webp": len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+    }
+    if extension in signatures and not signatures[extension]:
+        raise HTTPException(415, "The file signature does not match its extension.")
+    if extension in {".doc", ".xls", ".ppt"} and not data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+        raise HTTPException(415, "The legacy Office file signature is invalid.")
+    if extension in {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".epub"}:
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                names = set(archive.namelist())
+                if extension in {".docx", ".xlsx", ".pptx"} and "[Content_Types].xml" not in names:
+                    raise HTTPException(415, "The Office document package is invalid.")
+                expected = {".docx": "word/document.xml", ".xlsx": "xl/workbook.xml",
+                            ".pptx": "ppt/presentation.xml", ".odt": "mimetype",
+                            ".ods": "mimetype", ".odp": "mimetype", ".epub": "mimetype"}
+                if expected[extension] not in names:
+                    raise HTTPException(415, "The document package does not match its extension.")
+        except zipfile.BadZipFile:
+            raise HTTPException(415, "The document archive is corrupted.")
+    if extension in {".txt", ".csv", ".html", ".htm", ".xml", ".json", ".yaml", ".yml", ".rtf", ".eml"}:
+        if b"\x00" in data[:65536]:
+            raise HTTPException(415, "The text file contains binary data.")
 
 
 def detect_mime(data: bytes, filename: str) -> str:
@@ -224,6 +258,7 @@ async def extract(file: UploadFile = File(...), authorization: str | None = Head
         mime = detect_mime(data, filename)
         if mime not in ALLOWED_MIMES and mime != "application/zip":
             raise HTTPException(415, f"Detected file type is not supported: {mime}.")
+        verify_signature(data, extension, mime)
         if extension == ".pdf" and mime != "application/pdf":
             raise HTTPException(415, "The file extension and detected PDF signature do not match.")
         blocks, tables, pages, image_meta, ocr_used, method = [], [], [], None, False, "Apache Tika"
