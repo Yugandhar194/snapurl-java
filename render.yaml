@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: snapurl-document-worker
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./services/document-worker/Dockerfile
+    dockerContext: ./services/document-worker
+    healthCheckPath: /health
+    envVars:
+      - key: DOCUMENT_WORKER_SECRET
+        generateValue: true
+      - key: DOCUMENT_MAX_BYTES
+        value: "26214400"
+      - key: TESSERACT_LANGS
+        value: eng
