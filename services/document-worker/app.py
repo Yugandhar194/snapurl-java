@@ -117,15 +117,18 @@ def pdf_extract(data: bytes):
         text = page.extract_text(extraction_mode="layout") or ""
         pages.append({"page": index + 1, "text": text.strip()})
     ocr_used = False
-    if not any(len(p["text"]) >= 25 for p in pages):
-        ocr_used = True
-        document = pdfium.PdfDocument(data)
-        pages = []
-        for index in range(len(document)):
-            bitmap = document[index].render(scale=1.8)
-            image = bitmap.to_pil()
-            text = pytesseract.image_to_string(image, lang=OCR_LANGS)
-            pages.append({"page": index + 1, "text": text.strip()})
+    document = None
+    for index, page in enumerate(pages):
+        if len(page["text"]) >= 25:
+            continue
+        if document is None:
+            document = pdfium.PdfDocument(data)
+        bitmap = document[index].render(scale=1.8)
+        image = bitmap.to_pil()
+        text = pytesseract.image_to_string(image, lang=OCR_LANGS)
+        if text.strip():
+            page["text"] = text.strip()
+            ocr_used = True
     return pages, len(reader.pages), ocr_used
 
 
@@ -224,6 +227,8 @@ async def extract(file: UploadFile = File(...), authorization: str | None = Head
         if extension == ".pdf" and mime != "application/pdf":
             raise HTTPException(415, "The file extension and detected PDF signature do not match.")
         blocks, tables, pages, image_meta, ocr_used, method = [], [], [], None, False, "Apache Tika"
+        page_count = None
+        links = []
         if extension == ".pdf":
             pages, page_count, ocr_used = pdf_extract(data)
             blocks = [{"type": "page", "page": p["page"], "text": p["text"]} for p in pages]
@@ -242,7 +247,7 @@ async def extract(file: UploadFile = File(...), authorization: str | None = Head
             method = "openpyxl"
         elif extension == ".pptx":
             blocks = presentation_extract(data)
-            page_count = None
+            tables = [{"rows": block["rows"]} for block in blocks if block.get("type") == "table"]
             method = "python-pptx"
         else:
             metadata = tika_parse(data, filename)
@@ -278,7 +283,7 @@ async def extract(file: UploadFile = File(...), authorization: str | None = Head
         return JSONResponse({
             "documentId": "doc_" + uuid.uuid4().hex,
             "metadata": props, "text": text, "blocks": blocks,
-            "pages": pages, "tables": tables, "links": [],
+            "pages": pages, "tables": tables, "links": links,
             "processedAt": datetime.now(timezone.utc).isoformat(),
         }, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
     except HTTPException:
