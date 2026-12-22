@@ -66,6 +66,18 @@ The interface is designed to be responsive and includes light and dark themes. M
 
 Tool availability and supported input/output formats may vary by utility. Check the individual tool page for its options and limitations.
 
+### ✦ SnapURL Document Intelligence
+
+- Dedicated tool: `/tools/document-intelligence`.
+- Multi-file extraction for the explicitly listed document, spreadsheet, presentation, image and text formats.
+- Isolated Apache Tika processing worker with specialized PDF, DOCX, XLSX, PPTX and Tesseract OCR paths.
+- Extracted text, page-wise PDF content, available metadata, detected tables and links.
+- Markdown, JSON and plain-text downloads.
+- Fixed-size and paragraph-based RAG chunk preparation with JSON and JSONL export. Token counts are estimates; embeddings and semantic chunking are not enabled.
+- Documents are processed in the worker and are not intentionally retained as a document library.
+
+**Deployment requirement:** set `DOCUMENT_WORKER_URL` and `DOCUMENT_WORKER_SECRET` in the Next.js deployment, and deploy the container in `services/document-worker` as a private HTTPS service. Without that worker configuration, the page remains available but extraction APIs return HTTP 503 rather than showing fabricated results. See [worker deployment instructions](services/document-worker/README.md).
+
 ### 🎨 User Experience
 
 - Responsive layout for desktop and mobile.
